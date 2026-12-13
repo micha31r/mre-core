@@ -54,6 +54,31 @@ data = carol.open_document("document_1").decrypt(encrypted_data)
 workspace.revoke("user_2")
 ```
 
+## Sessions
+
+Start a session after a password login, and put the token in a cookie:
+
+```python
+from datetime import timedelta
+from encryption_library.workspaces import end_session, open_session
+
+token = alice.start_session(valid_for=timedelta(days=7))
+```
+
+Open it at the start of every request, and end it when the member logs out:
+
+```python
+member = open_session(key_store, server_key, token)
+end_session(key_store, token)
+```
+
+`open_session` raises `AccessDeniedError` when the member has to log in again.
+
+- Set the cookie to `Secure`, `HttpOnly` and `SameSite=Lax`, so it is sent only
+  over HTTPS and stays hidden from JavaScript.
+- Delete expired sessions regularly. They are the key store rows with a holder
+  ID that starts with `session:`.
+
 ## Best practices
 
 | Best practice                                 | Why                          |
@@ -70,11 +95,12 @@ workspace.revoke("user_2")
 | Limit login attempts and use two-factor codes | Slows password guessing      |
 | Show one message for every failed login       | Hides which accounts exist   |
 | Limit how many logins run at once             | Each one uses 256 MB         |
-| Log out idle members                          | Their keys leave memory      |
+| Give sessions a short life                    | Limits a stolen token        |
+| Ask for the password before changing it       | Stops a stolen session       |
 
-Secrets are `Key.raw_bytes`, `KeyPair.private_key`, passwords and logged-in
-`Member` objects. Turn off variable capture in error trackers, because it can
-include them.
+Secrets are `Key.raw_bytes`, `KeyPair.private_key`, passwords, session tokens
+and `Member` objects. Turn off variable capture in error trackers, because it
+can include them.
 
 `unlock_member` raises `DecryptionError` for a wrong password and
 `AccessDeniedError` for an unknown member.
@@ -97,9 +123,10 @@ password.
   save what it returns. Only the new key is kept.
 - Pass `replace_server_key` every member ID and key ID exactly as your key store
   saved them. Key IDs include their kind, such as `member:user_1`.
-- Log out a member's other sessions after `replace_key_pair`, and all members
-  after `replace_server_key`. Sessions keep the keys they started with.
-- If the database transaction fails, log the member in again.
+- Start a new session after `replace_key_pair`, because it ends all of the
+  member's sessions.
+- Restart the app with the new server key after `replace_server_key`.
+- If the database transaction fails, open the member again.
 
 ## Running the tests
 

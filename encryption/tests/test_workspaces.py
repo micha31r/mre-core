@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 import pytest
 
 from encryption_library.core import DecryptionError, create_key
@@ -5,6 +7,8 @@ from encryption_library.workspaces import (
     AccessDeniedError,
     AlreadyExistsError,
     create_member,
+    end_session,
+    open_session,
     replace_server_key,
     unlock_member,
 )
@@ -145,3 +149,41 @@ def test_existing_ids_are_kept(notes):
         notes.workspace.create_document("plan")
 
     assert notes.read("alice") == b"secret plan"
+
+
+def test_a_session_works_until_it_ends(notes):
+    token = notes.log_in("bob").start_session(timedelta(days=1))
+    other_token = notes.log_in("bob").start_session(timedelta(days=1))
+    expired_token = notes.log_in("bob").start_session(timedelta(seconds=-1))
+
+    bob = open_session(notes.key_store, notes.server_key, token)
+    assert bob.member_id == "bob"
+    assert bob.open_document("plan").decrypt(notes.encrypted_data) == b"secret plan"
+
+    end_session(notes.key_store, token)
+    open_session(notes.key_store, notes.server_key, other_token)
+
+    for ended_token in (token, expired_token):
+        with pytest.raises(AccessDeniedError):
+            open_session(notes.key_store, notes.server_key, ended_token)
+
+
+def test_a_wrong_session_token_is_rejected(notes):
+    token = notes.log_in("bob").start_session(timedelta(days=1))
+    token_with_wrong_key = token[:-64] + create_key().raw_bytes.hex()
+    token_for_alice = "alice".encode().hex() + token[token.index("."):]
+
+    for wrong_token in ("", "a.b.c", token_with_wrong_key, token_for_alice):
+        with pytest.raises(AccessDeniedError):
+            open_session(notes.key_store, notes.server_key, wrong_token)
+
+
+def test_replacing_a_key_pair_ends_every_session(notes):
+    token = notes.log_in("bob").start_session(timedelta(days=1))
+    login_in_progress = notes.log_in("bob")
+    notes.log_in("bob").replace_key_pair("new password")
+    late_token = login_in_progress.start_session(timedelta(days=1))
+
+    for old_token in (token, late_token):
+        with pytest.raises(AccessDeniedError):
+            open_session(notes.key_store, notes.server_key, old_token)

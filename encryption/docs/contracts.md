@@ -47,6 +47,9 @@ A logged-in user whose private key is unlocked.
 | `open_workspace`   | Opens a workspace shared with this member          |
 | `open_document`    | Opens a document this member has access to         |
 | `replace_key_pair` | Replaces the key pair and sets the password        |
+| `start_session`    | Returns a token that keeps the member logged in    |
+
+`member_id` says which member it is.
 
 ### Workspace
 
@@ -86,6 +89,8 @@ Each app writes this class to save keys in its own database.
 | -------------------- | -------------------------------------------- |
 | `create_member`      | Signs up a member and returns them logged in |
 | `unlock_member`      | Logs in a member with their password         |
+| `open_session`       | Returns the member for a session token       |
+| `end_session`        | Logs out a session                           |
 | `replace_server_key` | Encrypts the key store with a new server key |
 
 ## Errors
@@ -93,7 +98,7 @@ Each app writes this class to save keys in its own database.
 | Error                | When it is raised                                   |
 | -------------------- | --------------------------------------------------- |
 | `DecryptionError`    | Wrong key, password or context, or changed data     |
-| `AccessDeniedError`  | The member has no access, or is unknown at login    |
+| `AccessDeniedError`  | No access, an unknown member, or an ended session   |
 | `AlreadyExistsError` | The ID is already used                              |
 | `ValueError`         | A key is malformed, or a key ID is not in the store |
 

@@ -67,14 +67,35 @@ are.
 
 ## Opening a document
 
-1. The member logs in, and their password unlocks their private key. It stays in
-   server memory while they are logged in.
+1. The member's password or session unlocks their private key.
 2. The private key opens their copy of the workspace key.
 3. The workspace key opens the document key.
 4. The document key decrypts the document.
 
 If only the document was shared with them, their private key opens the document
 key directly.
+
+## Sessions
+
+Opening a private key with a password is slow on purpose, so it happens once, at
+login. The app then starts a session, which works on every request:
+
+```text
+ Session token            Private key locked for the session
+ in the member's cookie   in the key store
+        |                       |
+        +-----------+-----------+
+                    | opens
+                    v
+              Private key               in memory for one request
+```
+
+The token and the key store each hold one half, so neither can open the private
+key alone. This also works when requests reach different copies of the server,
+such as on Vercel.
+
+A session ends when it expires, when the member logs out, or when their key pair
+is replaced.
 
 ## Sharing
 
@@ -145,12 +166,13 @@ changes their password. See [usage](usage.md#replacing-keys) for what to call.
 | Document key            | That document                              |
 | Workspace key           | Every document in the workspace            |
 | Password or private key | Everything that member can open            |
+| Session token           | The same, until the session ends           |
 | Server key              | Nothing by itself                          |
 | Database                | IDs and who shares with whom               |
-| Running server          | Everything that logged-in members can open |
+| Running server          | Everything that active members can open    |
 
-A leaked key is only useful with a copy of the database. A password also works
-by logging in.
+A leaked key is only useful with a copy of the database. A password or session
+token also works through the app.
 
 ## Algorithms
 
