@@ -159,6 +159,12 @@ by logging in.
 | Lock a key with a password | Argon2id                  | `PyNaCl`       |
 | Share a key                | HPKE, ML-KEM-1024 + P-384 | `cryptography` |
 
-Sharing combines two algorithms, so it stays safe if either one is broken,
-including by a quantum computer. Encrypted data starts with a version number, so
+## Quantum protection
+
+Two algorithms are used together to protect shared keys: ML-KEM-1024, which
+resists quantum computers, and P-384, which protects against ordinary computers
+if a weakness is found in ML-KEM-1024. An attacker has to break both.
+
+Everything else is encrypted with 256-bit keys, which are also considered
+quantum-resistant. Encrypted data starts with a version number, so the
 algorithms can be replaced later.
