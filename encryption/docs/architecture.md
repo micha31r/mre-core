@@ -31,7 +31,8 @@ The library handles the keys. The app:
 - runs create and replace calls in a database transaction
 - keeps the server key in a secret store
 
-See [usage](usage.md) for set up and best practices.
+See [usage](usage.md) for set up and best practices, and
+[contracts](contracts.md) for every class and function.
 
 ## Keys
 
