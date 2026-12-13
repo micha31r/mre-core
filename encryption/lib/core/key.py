@@ -10,42 +10,27 @@ ENCRYPTION_VERSION = b"\x01"
 
 
 class Key:
-    """Encrypt and decrypt data with one secret key.
-
-    Used for workspace keys, document keys and master keys. Printing a Key does
-    not show the secret, but `raw_bytes` is the secret itself, so never store or
-    log it.
-    """
-
+    # The secret itself. Keep it out of storage and logs.
     raw_bytes: bytes
 
     def __init__(self, raw_bytes: bytes):
-        """Create a key from its 32 secret bytes.
-
-        Raises ValueError if there are not exactly 32 bytes.
-        """
         if len(raw_bytes) != Aead.KEY_SIZE:
             raise ValueError(f"A key must be {Aead.KEY_SIZE} bytes, not {len(raw_bytes)}.")
 
         self.raw_bytes = raw_bytes
 
     def encrypt(self, data: bytes, context: str) -> bytes:
-        """Encrypt data and return bytes that are safe to store.
+        """
+        Encrypt data and return bytes that are safe to store.
 
-        The context says what the data belongs to, such as "document:42". It is
-        not stored in the result, and the same context is needed to decrypt.
-        Encrypting the same data twice gives different results.
+        The context says what the data belongs to, such as "document:42". The same
+        context is needed to decrypt.
         """
         context_bytes = context.encode()
         ciphertext = Aead(self.raw_bytes).encrypt(data, aad=context_bytes)
         return ENCRYPTION_VERSION + ciphertext
 
     def decrypt(self, encrypted_data: bytes, context: str) -> bytes:
-        """Decrypt the result of `encrypt` and return the original data.
-
-        Raises DecryptionError if the key or context is wrong, if the data was
-        changed or shortened, or if its version number is unknown.
-        """
         version = encrypted_data[:1]
         ciphertext = encrypted_data[1:]
 
@@ -66,9 +51,5 @@ class Key:
 
 
 def create_key() -> Key:
-    """Create a new random key and return it.
-
-    Every call returns a different key.
-    """
     raw_bytes = nacl.utils.random(Aead.KEY_SIZE)
     return Key(raw_bytes)

@@ -27,22 +27,12 @@ PUBLIC_KEY_LENGTH = 1 + MLKEM_PUBLIC_LENGTH + P384_PUBLIC_LENGTH
 
 
 class KeyPair:
-    """Hold a user's private key and its matching public key.
-
-    Anyone with the public key can encrypt for this user, but only the private
-    key can decrypt. Printing a KeyPair does not show the private key, but
-    `private_key` is the secret itself, so never store or log it.
-    """
-
+    # The secret itself. Keep it out of storage and logs.
     private_key: bytes
+
     public_key: bytes
 
     def __init__(self, private_key: bytes):
-        """Create a key pair from the private key and work out the public key.
-
-        Raises ValueError if the private key has the wrong length, an unknown
-        version or an impossible value.
-        """
         _check_version_and_length(private_key, PRIVATE_KEY_LENGTH, "private key")
         private_halves = private_key[1:]
         mlkem_private_bytes = private_halves[:MLKEM_PRIVATE_LENGTH]
@@ -66,19 +56,9 @@ class KeyPair:
         )
 
     def encrypt(self, data: bytes) -> bytes:
-        """Encrypt data for this key pair and return bytes that are safe to store.
-
-        Only this key pair's private key can decrypt the result. Encrypting the
-        same data twice gives different results.
-        """
         return encrypt_for_public_key(self.public_key, data)
 
     def decrypt(self, encrypted_data: bytes) -> bytes:
-        """Decrypt data that was encrypted for this key pair and return it.
-
-        Raises DecryptionError if it was encrypted for another key pair, if the
-        data was changed or shortened, or if its version number is unknown.
-        """
         version = encrypted_data[:1]
         ciphertext = encrypted_data[1:]
 
@@ -92,10 +72,6 @@ class KeyPair:
 
 
 def create_key_pair() -> KeyPair:
-    """Create a new random key pair and return it.
-
-    Every call returns a different key pair.
-    """
     mlkem_private_key = mlkem.MLKEM1024PrivateKey.generate()
     mlkem_private_bytes = mlkem_private_key.private_bytes_raw()
 
@@ -107,13 +83,6 @@ def create_key_pair() -> KeyPair:
 
 
 def encrypt_for_public_key(public_key: bytes, data: bytes) -> bytes:
-    """Encrypt data so only the owner of the public key can decrypt it.
-
-    Returns bytes that are safe to store. Raises ValueError if the public key
-    has the wrong length, an unknown version or an impossible value. This is the
-    shared step behind `KeyPair.encrypt` and `share_key`, not part of the public
-    contract.
-    """
     _check_version_and_length(public_key, PUBLIC_KEY_LENGTH, "public key")
     public_halves = public_key[1:]
     mlkem_public_bytes = public_halves[:MLKEM_PUBLIC_LENGTH]
@@ -126,7 +95,7 @@ def encrypt_for_public_key(public_key: bytes, data: bytes) -> bytes:
             p384_public_bytes,
         )
 
-    # The original message can wrongly blame the length, so use a clearer one.
+    # The library's own message can wrongly blame the length.
     except ValueError as error:
         raise ValueError("The public key is damaged or is not a public key.") from error
 
@@ -135,11 +104,6 @@ def encrypt_for_public_key(public_key: bytes, data: bytes) -> bytes:
 
 
 def _check_version_and_length(key_bytes: bytes, expected_length: int, key_name: str) -> None:
-    """Check that a stored key has the right length and a known version.
-
-    Returns nothing. Raises ValueError if either is wrong, with a message that
-    names the kind of key but never shows its bytes.
-    """
     if len(key_bytes) != expected_length:
         raise ValueError(f"A {key_name} must be {expected_length} bytes, not {len(key_bytes)}.")
 

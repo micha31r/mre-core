@@ -21,33 +21,18 @@ from encryption_library.workspaces.protected_key_store import ProtectedKeyStore
 from encryption_library.workspaces.workspace import Workspace
 
 
-# A member's private key is opened by their password, not by another key.
+# The holder of a member's private key is their password.
 PASSWORD_HOLDER_ID = "password"
 
 
 class Member:
-    """Create and open workspaces and documents as one logged-in user.
-
-    Returned by `create_member` and `unlock_member`. It keeps the user's unlocked
-    private key in memory.
-    """
-
     def __init__(self, key_store: KeyStore, member_id: str, key_pair: KeyPair):
-        """Create a member from their ID and their unlocked key pair.
-
-        Apps do not call this. They create or unlock members instead.
-        """
         self._key_store = key_store
         self._member_id = member_id
         self._holder_id = MEMBER_PREFIX + member_id
         self._key_pair = key_pair
 
     def create_workspace(self, workspace_id: str) -> Workspace:
-        """Create a workspace that only this member can open.
-
-        Returns the opened workspace. Raises AlreadyExistsError if the workspace
-        ID is already used.
-        """
         workspace_key_id = WORKSPACE_PREFIX + workspace_id
         check_id_is_unused(self._key_store, workspace_key_id)
 
@@ -57,10 +42,6 @@ class Member:
         return Workspace(self._key_store, workspace_id, workspace_key)
 
     def open_workspace(self, workspace_id: str) -> Workspace:
-        """Open a workspace that is shared with this member and return it.
-
-        Raises AccessDeniedError if it is not shared with them or does not exist.
-        """
         locked_keys = self._key_store.load_locked_keys(WORKSPACE_PREFIX + workspace_id)
         workspace_key = self._open_own_copy(locked_keys)
 
@@ -70,12 +51,6 @@ class Member:
         return Workspace(self._key_store, workspace_id, workspace_key)
 
     def open_document(self, document_id: str) -> Document:
-        """Open a document and return it.
-
-        Works if the document itself is shared with this member, or if they can
-        open a workspace that holds it. Raises AccessDeniedError if neither is
-        true or the document does not exist.
-        """
         document_key_id = DOCUMENT_PREFIX + document_id
         locked_keys = self._key_store.load_locked_keys(document_key_id)
         document_key = self._open_own_copy(locked_keys)
@@ -89,12 +64,10 @@ class Member:
         return Document(self._key_store, document_id, document_key)
 
     def replace_key_pair(self, password: str) -> None:
-        """Replace the member's key pair and lock the new one with a password.
+        """
+        Replace the member's key pair after a leak or to change their password.
 
-        Use this when the private key or password may have leaked, and also for a
-        normal password change. The password can be new or the current one.
-        Returns nothing. The member keeps access to everything. Run this in one
-        database transaction, so a failure cannot leave keys half replaced.
+        Run this in one database transaction, or a failure can lose keys.
         """
         new_key_pair = create_key_pair()
         locked_keys = self._key_store.load_locked_keys_held_by(self._holder_id)
@@ -108,10 +81,6 @@ class Member:
         self._key_pair = new_key_pair
 
     def _open_own_copy(self, locked_keys: dict[str, bytes]) -> Key | None:
-        """Open the copy of a key that was locked for this member.
-
-        Returns the key, or None if there is no copy for this member.
-        """
         locked_key = locked_keys.get(self._holder_id)
 
         if locked_key is None:
@@ -122,11 +91,6 @@ class Member:
     def _open_workspace_copy(
         self, document_key_id: str, locked_keys: dict[str, bytes]
     ) -> Key | None:
-        """Open a copy of a document key that was locked for a workspace.
-
-        Returns the key, or None if this member cannot open any of the
-        workspaces that hold the document.
-        """
         for holder_id, locked_key in locked_keys.items():
             if not holder_id.startswith(WORKSPACE_PREFIX):
                 continue
@@ -146,11 +110,6 @@ class Member:
 
 
 def create_member(key_store: KeyStore, server_key: Key, member_id: str, password: str) -> Member:
-    """Create a member with a new key pair, locked with their password.
-
-    Returns the logged-in member. Raises AlreadyExistsError if the member ID is
-    already used.
-    """
     protected_key_store = ProtectedKeyStore(key_store, server_key)
     check_id_is_unused(protected_key_store, MEMBER_PREFIX + member_id)
 
@@ -160,11 +119,6 @@ def create_member(key_store: KeyStore, server_key: Key, member_id: str, password
 
 
 def unlock_member(key_store: KeyStore, server_key: Key, member_id: str, password: str) -> Member:
-    """Unlock a member's private key with their password.
-
-    Returns the logged-in member. Raises AccessDeniedError if the member does not
-    exist, and DecryptionError if the password or server key is wrong.
-    """
     protected_key_store = ProtectedKeyStore(key_store, server_key)
     locked_keys = protected_key_store.load_locked_keys(MEMBER_PREFIX + member_id)
     locked_private_key = locked_keys.get(PASSWORD_HOLDER_ID)
@@ -177,10 +131,6 @@ def unlock_member(key_store: KeyStore, server_key: Key, member_id: str, password
 
 
 def _save_key_pair(key_store: KeyStore, member_id: str, key_pair: KeyPair, password: str) -> None:
-    """Save a member's public key, and their private key locked with a password.
-
-    Returns nothing. Replaces the member's earlier key pair, if any.
-    """
     locked_private_key = lock_private_key(key_pair, password)
     member_key_id = MEMBER_PREFIX + member_id
     key_store.save_public_key(member_id, key_pair.public_key)
