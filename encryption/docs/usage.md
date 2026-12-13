@@ -62,6 +62,7 @@ workspace.revoke("user_2")
 | Keep secrets out of storage and logs          | They open the data           |
 | Run create and replace calls in a transaction | Keeps saved keys complete    |
 | Let one call change a workspace at a time     | Keeps saved keys complete    |
+| Open workspaces and documents per request     | Picks up replaced keys       |
 | Check permissions in the app                  | The library trusts the app   |
 | Keep at least one member in every workspace   | They hold its only keys      |
 | Revoke both workspace and document access     | Each is granted separately   |
@@ -94,3 +95,8 @@ password.
   one: the key pair, then workspace keys, then document keys.
 - Pass everything encrypted with a document to `replace_document_key`, and
   save what it returns. Only the new key is kept.
+- Pass `replace_server_key` every member ID and key ID exactly as your key store
+  saved them. Key IDs include their kind, such as `member:user_1`.
+- Log out a member's other sessions after `replace_key_pair`, and all members
+  after `replace_server_key`. Sessions keep the keys they started with.
+- If the database transaction fails, log the member in again.

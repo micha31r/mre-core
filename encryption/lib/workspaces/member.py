@@ -16,6 +16,7 @@ from encryption_library.workspaces.key_store import (
     WORKSPACE_PREFIX,
     KeyStore,
     check_id_is_unused,
+    share_with_member,
 )
 from encryption_library.workspaces.protected_key_store import ProtectedKeyStore
 from encryption_library.workspaces.workspace import Workspace
@@ -37,8 +38,9 @@ class Member:
         check_id_is_unused(self._key_store, workspace_key_id)
 
         workspace_key = create_key()
-        locked_key = share_key(workspace_key, self._key_pair.public_key)
-        self._key_store.save_locked_key(workspace_key_id, self._holder_id, locked_key)
+
+        # The saved public key stays correct if another session replaced the key pair.
+        share_with_member(self._key_store, workspace_key_id, workspace_key, self._member_id)
         return Workspace(self._key_store, workspace_id, workspace_key)
 
     def open_workspace(self, workspace_id: str) -> Workspace:

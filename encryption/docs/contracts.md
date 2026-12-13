@@ -93,6 +93,9 @@ Each app writes this class to save keys in its own database.
 | Error                | When it is raised                                   |
 | -------------------- | --------------------------------------------------- |
 | `DecryptionError`    | Wrong key, password or context, or changed data     |
-| `AccessDeniedError`  | The member is unknown or has no access              |
+| `AccessDeniedError`  | The member has no access, or is unknown at login    |
 | `AlreadyExistsError` | The ID is already used                              |
-| `ValueError`         | A key is malformed, such as having the wrong length |
+| `ValueError`         | A key is malformed, or a key ID is not in the store |
+
+Sharing with an unknown member raises the error from the app's
+`load_public_key`.

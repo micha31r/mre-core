@@ -65,8 +65,9 @@ def replace_server_key(
     """
     Encrypt the saved keys with a new server key instead of the old one.
 
-    Pass every member ID and key ID in the key store, because anything left out
-    still needs the old server key. Run this in one database transaction.
+    Pass every member ID and key ID exactly as the key store saved them, because
+    anything left out still needs the old server key. Run this in one database
+    transaction.
     """
     old_key_store = ProtectedKeyStore(key_store, old_server_key)
     new_key_store = ProtectedKeyStore(key_store, new_server_key)
@@ -77,6 +78,9 @@ def replace_server_key(
 
     for key_id in key_ids:
         locked_keys = old_key_store.load_locked_keys(key_id)
+
+        if not locked_keys:
+            raise ValueError(f"The key store has no keys saved under {key_id}.")
 
         for holder_id, locked_key in locked_keys.items():
             new_key_store.save_locked_key(key_id, holder_id, locked_key)
