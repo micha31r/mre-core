@@ -4,8 +4,8 @@ from deepgram.core.api_error import ApiError
 from deepgram.errors import BadRequestError
 from httpx2 import Request
 
-from speech_to_text.api_schemas import Context
-from speech_to_text.correct_transcripts import correct_transcripts
+from app.schemas import Context
+from app.services.correct_transcripts import correct_transcripts
 
 
 def read_llm_input(llm):

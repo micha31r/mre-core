@@ -9,13 +9,13 @@ from deepgram.types import ListenV1Response
 from fastapi.testclient import TestClient
 from psycopg.conninfo import make_conninfo
 
-from speech_to_text.application import app
+from app.main import app
 
 
-DATABASE_SCHEMA = Path(__file__).parent.parent / "database_schema.sql"
+DATABASE_SCHEMA = Path(__file__).parent.parent / "database" / "schema.sql"
 
 
-class SpeechToTextClient:
+class TranscriptionClient:
     def __init__(self):
         self.http = TestClient(app)
 
@@ -112,16 +112,16 @@ def client(monkeypatch):
     """
     database_url = make_conninfo(
         os.environ["TEST_DATABASE_URL"],
-        options="-c search_path=speech_to_text_test",
+        options="-c search_path=transcription_test",
     )
     monkeypatch.setenv("DATABASE_URL", database_url)
 
     with psycopg.connect(database_url, autocommit=True) as connection:
-        connection.execute("DROP SCHEMA IF EXISTS speech_to_text_test CASCADE")
-        connection.execute("CREATE SCHEMA speech_to_text_test")
+        connection.execute("DROP SCHEMA IF EXISTS transcription_test CASCADE")
+        connection.execute("CREATE SCHEMA transcription_test")
         connection.execute(DATABASE_SCHEMA.read_text())
-        yield SpeechToTextClient()
-        connection.execute("DROP SCHEMA speech_to_text_test CASCADE")
+        yield TranscriptionClient()
+        connection.execute("DROP SCHEMA transcription_test CASCADE")
 
 
 @pytest.fixture

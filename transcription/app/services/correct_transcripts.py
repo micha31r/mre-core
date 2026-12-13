@@ -3,7 +3,7 @@ from typing import Literal, cast
 
 from anthropic import Anthropic, APIError
 
-from speech_to_text.api_schemas import Context
+from app.schemas import Context
 
 
 Effort = Literal["low", "medium", "high", "xhigh", "max"]

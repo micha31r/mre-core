@@ -2,11 +2,12 @@
 
 ## Set up
 
-Run these from the `speech_to_text` folder:
+Run these from the `transcription` folder, with
+[uv](https://docs.astral.sh/uv/) installed:
 
 ```bash
-pip install -e . --group development
-psql "$DATABASE_URL" -f database_schema.sql
+uv sync --group development
+psql "$DATABASE_URL" -f database/schema.sql
 ```
 
 Then set these environment variables:
@@ -25,13 +26,13 @@ returns the text sooner.
 Start the service:
 
 ```bash
-uvicorn speech_to_text.application:app
+uv run uvicorn app.main:app
 ```
 
 ## Deploy to Vercel
 
 Create a Vercel project from this repo, set its root directory to
-`speech_to_text` and add the environment variables.
+`transcription` and add the environment variables.
 
 ## Example
 
@@ -64,7 +65,8 @@ curl localhost:8000/v1/correct \
   }'
 ```
 
-The running service lists every request at `/docs`.
+See [contracts](contracts.md) for every request, field and limit. The running
+service also lists them at `/docs`.
 
 ## Recording in pieces
 
@@ -86,49 +88,32 @@ One `/v1/correct` request takes up to 50,000 characters, about an hour of
 English speech. For more, send the rest in another request, with the end of the
 corrected text as `text_before_cursor`.
 
-## Context
+## Sending good context
 
 Context is what lets the LLM spell names correctly and match the writing around
-the cursor. Every field is optional:
+the cursor. Send whatever the app has, because every field is optional.
 
-| Field                | What to send                                         |
-| -------------------- | ---------------------------------------------------- |
-| `app`                | The app or website, such as `Gmail`                  |
-| `text_before_cursor` | The text just before the cursor                      |
-| `selected_text`      | The text that the result will replace                |
-| `text_after_cursor`  | The text just after the cursor                       |
-| `screen_text`        | Other text on screen, such as the conversation       |
-| `vocabulary`         | Names and unusual terms, including the person's name |
+| Advice                                       | Why                          |
+| -------------------------------------------- | ---------------------------- |
+| Put names in `vocabulary`, with the person's | Names are misheard the most  |
+| Keep everyday words out of `vocabulary`      | Deepgram hears them anyway   |
+| Put the most important terms first           | Deepgram gets only the first |
+| Send the text nearest to the cursor          | It matters the most          |
+| Add a space around the result where needed   | It comes back without one    |
 
-| Rule                                       | Detail                        |
-| ------------------------------------------ | ----------------------------- |
-| Each text holds up to 20,000 characters    | Send the part near the cursor |
-| `vocabulary` holds up to 500 terms         | Up to 100 characters each     |
-| Deepgram uses the first 500 bytes of terms | Put important terms first     |
-| The result has no spaces around it         | The app adds them if needed   |
+## When a request fails
 
-Deepgram receives the audio and `vocabulary`. The LLM receives the transcripts
-and all of the context. The service stores none of it.
-
-## Errors
-
-| Status | Meaning                                                |
-| ------ | ------------------------------------------------------ |
-| `401`  | The service key is wrong                               |
-| `422`  | The audio could not be read, or another input is wrong |
-| `502`  | Deepgram or the LLM failed, so send the request again  |
-
-If `/v1/correct` keeps failing, show the transcripts as they are, so nothing
-that was said is lost.
+Send it again after a `502`. If `/v1/correct` keeps failing, show the
+transcripts as they are, so nothing that was said is lost.
 
 ## Running the tests
 
-Run these from the `speech_to_text` folder, with any Postgres database:
+Run these from the `transcription` folder, with any Postgres database:
 
 ```bash
-pip install -e . --group development
-TEST_DATABASE_URL="postgresql://localhost/postgres" pytest
+uv sync --group development
+TEST_DATABASE_URL="postgresql://localhost/postgres" uv run pytest
 ```
 
-The tests create a schema named `speech_to_text_test`, and delete it afterwards.
+The tests create a schema named `transcription_test`, and delete it afterwards.
 They replace Deepgram and the LLM with stand-ins, so they need no API keys.
