@@ -1,0 +1,96 @@
+# Usage
+
+## Set up
+
+Install the library from this repo:
+
+```bash
+pip install \
+  "git+https://github.com/micha31r/mre-core.git#subdirectory=encryption"
+```
+
+Create a server key once, and save the result in your secret store:
+
+```bash
+python -c "
+import base64
+from encryption_library.core import create_key
+print(base64.b64encode(create_key().raw_bytes).decode())
+"
+```
+
+Load it when the app starts:
+
+```python
+import base64, os
+from encryption_library.core import Key
+
+server_key = Key(base64.b64decode(os.environ["SERVER_KEY"]))
+```
+
+Then write a key store: a class that saves keys in your database. The methods
+are described in [`KeyStore`](../lib/workspaces/key_store.py).
+
+## Example
+
+```python
+from encryption_library.workspaces import create_member, unlock_member
+
+# Sign up, then create a workspace and a document.
+alice = create_member(key_store, server_key, "user_1", alice_password)
+workspace = alice.create_workspace("workspace_1")
+document = workspace.create_document("document_1")
+encrypted_data = document.encrypt(b"Meeting notes")
+
+# Share everything with one member, and a single document with another.
+workspace.share("user_2")
+document.share("user_3")
+
+# Log in and read the document.
+carol = unlock_member(key_store, server_key, "user_3", carol_password)
+data = carol.open_document("document_1").decrypt(encrypted_data)
+
+# Remove a member.
+workspace.revoke("user_2")
+```
+
+## Best practices
+
+| Best practice                                 | Why                          |
+| --------------------------------------------- | ---------------------------- |
+| Back up the server key outside the database   | All data depends on it       |
+| Keep secrets out of storage and logs          | They open the data           |
+| Run create and replace calls in a transaction | Keeps saved keys complete    |
+| Let one call change a workspace at a time     | Keeps saved keys complete    |
+| Check permissions in the app                  | The library trusts the app   |
+| Keep at least one member in every workspace   | They hold its only keys      |
+| Revoke both workspace and document access     | Each is granted separately   |
+| Use permanent, non-private IDs                | IDs are stored as plain text |
+| Limit login attempts and use two-factor codes | Slows password guessing      |
+| Show one message for every failed login       | Hides which accounts exist   |
+| Limit how many logins run at once             | Each one uses 256 MB         |
+| Log out idle members                          | Their keys leave memory      |
+
+Secrets are `Key.raw_bytes`, `KeyPair.private_key`, passwords and logged-in
+`Member` objects. Turn off variable capture in error trackers, because it can
+include them.
+
+`unlock_member` raises `DecryptionError` for a wrong password and
+`AccessDeniedError` for an unknown member.
+
+## Replacing keys
+
+Replace a key if it leaks. `replace_key_pair` is also how a member changes their
+password.
+
+| Key to replace          | What to call                     |
+| ----------------------- | -------------------------------- |
+| Password or private key | `member.replace_key_pair`        |
+| Workspace key           | `workspace.replace_key`          |
+| Document key            | `workspace.replace_document_key` |
+| Server key              | `replace_server_key`             |
+
+- If the database may have leaked too, also replace the keys below the leaked
+  one: the key pair, then workspace keys, then document keys.
+- Pass everything encrypted with a document to `replace_document_key`, and
+  save what it returns. Only the new key is kept.
