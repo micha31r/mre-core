@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shared-library"
+version = "0.1.0"
+description = "Accounts, sessions and database connections for every service."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.121",
+    "psycopg[binary]>=3.2",
+    "pydantic>=2.12",
+    "PyNaCl>=1.6.2",
+]
+
+[dependency-groups]
+development = [
+    "httpx2",
+    "pytest>=9",
+]
+
+# The code lives in the lib folder but is imported as shared_library.
+[tool.setuptools]
+packages = ["shared_library"]
+package-dir = {"shared_library" = "lib"}
+
+# The empty py.typed file tells type checkers to use this library's type hints.
+[tool.setuptools.package-data]
+shared_library = ["py.typed"]
+
+# Without this, uv sync in a service keeps the old copy after a code change.
+[tool.uv]
+cache-keys = [
+    {file = "pyproject.toml"},
+    {file = "lib/**/*.py"},
+]

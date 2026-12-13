@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.authentication import BearerToken, check_session
-from app.database import DatabaseConnection
-from app.schemas import CreatedSession, LogInRequest, SignUpRequest
-from app.services import accounts
+from shared_library import accounts
+from shared_library.authentication import BearerToken, check_session
+from shared_library.database import DatabaseConnection
+from shared_library.schemas import CreatedSession, LogInRequest, SignUpRequest
 
 
 router = APIRouter()

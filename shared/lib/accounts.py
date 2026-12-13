@@ -1,4 +1,3 @@
-import hashlib, secrets
 from datetime import timedelta
 from uuid import UUID
 
@@ -7,16 +6,10 @@ from nacl.pwhash import argon2id
 from psycopg import Connection
 from psycopg.rows import DictRow
 
+from shared_library.tokens import create_token, hash_token
+
 
 SESSION_LIFETIME = timedelta(days=30)
-
-
-def create_token() -> str:
-    return secrets.token_urlsafe(32)
-
-
-def hash_token(token: str) -> bytes:
-    return hashlib.sha256(token.encode()).digest()
 
 
 def sign_up(connection: Connection[DictRow], email: str, password: str) -> bool:

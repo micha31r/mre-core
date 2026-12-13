@@ -1,0 +1,64 @@
+PASSWORD = "a long password"
+
+
+def test_a_session_lasts_until_log_out(client):
+    assert client.sign_up("jason@example.com", PASSWORD).status_code == 204
+    first_token = client.log_in("jason@example.com", PASSWORD).json()["session_token"]
+    second_token = client.log_in("jason@example.com", PASSWORD).json()["session_token"]
+
+    account_id = client.get_account_id(first_token).json()
+    assert client.get_account_id(second_token).json() == account_id
+
+    assert client.log_out(first_token).status_code == 204
+    assert client.get_account_id(first_token).status_code == 401
+    assert client.get_account_id(second_token).status_code == 200
+
+
+def test_an_expired_session_is_refused(client, database):
+    client.sign_up("jason@example.com", PASSWORD)
+    session_token = client.log_in("jason@example.com", PASSWORD).json()["session_token"]
+
+    database.execute("UPDATE sessions SET expires_at = now()")
+    assert client.get_account_id(session_token).status_code == 401
+
+
+def test_each_session_opens_its_own_account(client):
+    client.sign_up("alice@example.com", PASSWORD)
+    client.sign_up("bob@example.com", PASSWORD)
+    alice_token = client.log_in("alice@example.com", PASSWORD).json()["session_token"]
+    bob_token = client.log_in("bob@example.com", PASSWORD).json()["session_token"]
+
+    alice_id = client.get_account_id(alice_token).json()
+    assert client.get_account_id(bob_token).json() != alice_id
+
+
+def test_one_email_has_one_account(client):
+    client.sign_up("jason@example.com", PASSWORD)
+    assert client.sign_up("Jason@Example.com", "another password").status_code == 409
+    assert client.log_in("JASON@example.com", PASSWORD).status_code == 200
+
+
+def test_a_failed_log_in_does_not_show_which_emails_exist(client):
+    client.sign_up("jason@example.com", PASSWORD)
+    wrong_password = client.log_in("jason@example.com", "wrong password")
+    unknown_email = client.log_in("alice@example.com", PASSWORD)
+
+    assert wrong_password.status_code == 401
+    assert unknown_email.status_code == 401
+    assert wrong_password.json() == unknown_email.json()
+
+
+def test_passwords_and_tokens_are_not_stored(client, database):
+    client.sign_up("jason@example.com", PASSWORD)
+    session_token = client.log_in("jason@example.com", PASSWORD).json()["session_token"]
+
+    accounts = database.execute("SELECT accounts::text FROM accounts").fetchall()
+    sessions = database.execute("SELECT * FROM sessions").fetchall()
+    assert PASSWORD not in str(accounts)
+    assert session_token not in str(sessions)
+
+
+def test_bad_input_is_refused_without_repeating_it(client):
+    response = client.sign_up("jason@example.com", "too short")
+    assert response.status_code == 422
+    assert "too short" not in response.text
