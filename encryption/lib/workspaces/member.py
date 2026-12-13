@@ -17,6 +17,7 @@ from encryption_library.workspaces.key_store import (
     KeyStore,
     check_id_is_unused,
 )
+from encryption_library.workspaces.protected_key_store import ProtectedKeyStore
 from encryption_library.workspaces.workspace import Workspace
 
 
@@ -37,6 +38,7 @@ class Member:
         Apps do not call this. They create or unlock members instead.
         """
         self._key_store = key_store
+        self._member_id = member_id
         self._holder_id = MEMBER_PREFIX + member_id
         self._key_pair = key_pair
 
@@ -86,6 +88,25 @@ class Member:
 
         return Document(self._key_store, document_id, document_key)
 
+    def replace_key_pair(self, password: str) -> None:
+        """Replace the member's key pair and lock the new one with a password.
+
+        Use this when the private key or password may have leaked, and also for a
+        normal password change. The password can be new or the current one.
+        Returns nothing. The member keeps access to everything. Run this in one
+        database transaction, so a failure cannot leave keys half replaced.
+        """
+        new_key_pair = create_key_pair()
+        locked_keys = self._key_store.load_locked_keys_held_by(self._holder_id)
+
+        for key_id, locked_key in locked_keys.items():
+            key = open_shared_key(locked_key, self._key_pair)
+            new_locked_key = share_key(key, new_key_pair.public_key)
+            self._key_store.save_locked_key(key_id, self._holder_id, new_locked_key)
+
+        _save_key_pair(self._key_store, self._member_id, new_key_pair, password)
+        self._key_pair = new_key_pair
+
     def _open_own_copy(self, locked_keys: dict[str, bytes]) -> Key | None:
         """Open the copy of a key that was locked for this member.
 
@@ -124,33 +145,43 @@ class Member:
         return None
 
 
-def create_member(key_store: KeyStore, member_id: str, password: str) -> Member:
+def create_member(key_store: KeyStore, server_key: Key, member_id: str, password: str) -> Member:
     """Create a member with a new key pair, locked with their password.
 
     Returns the logged-in member. Raises AlreadyExistsError if the member ID is
     already used.
     """
-    member_key_id = MEMBER_PREFIX + member_id
-    check_id_is_unused(key_store, member_key_id)
+    protected_key_store = ProtectedKeyStore(key_store, server_key)
+    check_id_is_unused(protected_key_store, MEMBER_PREFIX + member_id)
 
     key_pair = create_key_pair()
-    locked_private_key = lock_private_key(key_pair, password)
-    key_store.save_public_key(member_id, key_pair.public_key)
-    key_store.save_locked_key(member_key_id, PASSWORD_HOLDER_ID, locked_private_key)
-    return Member(key_store, member_id, key_pair)
+    _save_key_pair(protected_key_store, member_id, key_pair, password)
+    return Member(protected_key_store, member_id, key_pair)
 
 
-def unlock_member(key_store: KeyStore, member_id: str, password: str) -> Member:
+def unlock_member(key_store: KeyStore, server_key: Key, member_id: str, password: str) -> Member:
     """Unlock a member's private key with their password.
 
     Returns the logged-in member. Raises AccessDeniedError if the member does not
-    exist, and DecryptionError if the password is wrong.
+    exist, and DecryptionError if the password or server key is wrong.
     """
-    locked_keys = key_store.load_locked_keys(MEMBER_PREFIX + member_id)
+    protected_key_store = ProtectedKeyStore(key_store, server_key)
+    locked_keys = protected_key_store.load_locked_keys(MEMBER_PREFIX + member_id)
     locked_private_key = locked_keys.get(PASSWORD_HOLDER_ID)
 
     if locked_private_key is None:
         raise AccessDeniedError(f"There is no member {member_id}.")
 
     key_pair = unlock_private_key(locked_private_key, password)
-    return Member(key_store, member_id, key_pair)
+    return Member(protected_key_store, member_id, key_pair)
+
+
+def _save_key_pair(key_store: KeyStore, member_id: str, key_pair: KeyPair, password: str) -> None:
+    """Save a member's public key, and their private key locked with a password.
+
+    Returns nothing. Replaces the member's earlier key pair, if any.
+    """
+    locked_private_key = lock_private_key(key_pair, password)
+    member_key_id = MEMBER_PREFIX + member_id
+    key_store.save_public_key(member_id, key_pair.public_key)
+    key_store.save_locked_key(member_key_id, PASSWORD_HOLDER_ID, locked_private_key)

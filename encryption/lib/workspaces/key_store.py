@@ -14,9 +14,9 @@ DOCUMENT_PREFIX = "document:"
 class KeyStore(Protocol):
     """Save and load keys in the app's own database.
 
-    Each app writes its own version of this class. It only ever receives locked
-    keys and public keys, which are safe to store. `key_id` says which key is
-    locked, and `holder_id` says who can open that copy.
+    Each app writes its own version of this class. Everything it receives is
+    already encrypted with the server key, so it is safe to store. `key_id` says
+    which key is locked, and `holder_id` says who can open that copy.
     """
 
     def save_public_key(self, member_id: str, public_key: bytes) -> None:
@@ -40,6 +40,12 @@ class KeyStore(Protocol):
 
     def load_locked_keys(self, key_id: str) -> dict[str, bytes]:
         """Load every locked copy of one key and return them by holder ID.
+
+        Returns an empty dict if there are none.
+        """
+
+    def load_locked_keys_held_by(self, holder_id: str) -> dict[str, bytes]:
+        """Load every locked key that one holder can open and return them by key ID.
 
         Returns an empty dict if there are none.
         """
