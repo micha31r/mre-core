@@ -100,3 +100,15 @@ password.
 - Log out a member's other sessions after `replace_key_pair`, and all members
   after `replace_server_key`. Sessions keep the keys they started with.
 - If the database transaction fails, log the member in again.
+
+## Running the tests
+
+Run these from the `encryption` folder:
+
+```bash
+pip install -e . --group test
+pytest
+```
+
+`saved_data_version_1.json` stands for data that apps already have. If its test
+fails after an update, the update would lock people out of their data.

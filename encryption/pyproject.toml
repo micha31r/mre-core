@@ -15,6 +15,9 @@ dependencies = [
     "cryptography>=51.0.1,<52",
 ]
 
+[dependency-groups]
+test = ["pytest>=9"]
+
 # The code lives in the lib folder but is imported as encryption_library.
 [tool.setuptools]
 packages = [
