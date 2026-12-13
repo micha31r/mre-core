@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "encryption-library"
+version = "0.1.0"
+description = "Encrypts data and shares the keys between users."
+requires-python = ">=3.10"
+dependencies = [
+    "PyNaCl>=1.6.2",
+    "cryptography>=51.0.1",
+]
+
+# The code lives in the lib folder but is imported as encryption_library.
+[tool.setuptools]
+packages = [
+    "encryption_library",
+    "encryption_library.core",
+    "encryption_library.workspaces",
+]
+package-dir = {"encryption_library" = "lib"}
+
+# The empty py.typed file tells type checkers to use this library's type hints.
+[tool.setuptools.package-data]
+encryption_library = ["py.typed"]
