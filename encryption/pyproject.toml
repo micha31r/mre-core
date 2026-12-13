@@ -9,7 +9,10 @@ description = "Encrypts data and shares the keys between users."
 requires-python = ">=3.10"
 dependencies = [
     "PyNaCl>=1.6.2",
-    "cryptography>=51.0.1",
+
+    # The standard for combining ML-KEM-1024 with P-384 is still a draft. Check that
+    # a new major version opens existing shared keys before raising this limit.
+    "cryptography>=51.0.1,<52",
 ]
 
 # The code lives in the lib folder but is imported as encryption_library.
