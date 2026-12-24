@@ -114,7 +114,7 @@ and before the response is sent. A client is told of success only once its data
 is saved, and a failed request saves nothing. The one exception is a wrong
 second step, which is counted even though the request fails.
 
-Prepared statements are off, so the pooled database URL on Vercel works.
+Prepared statements are off, so pooled database URLs, such as Neon's, work.
 
 ## If something leaks
 

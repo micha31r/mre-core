@@ -1,5 +1,5 @@
 import base64, hashlib, json, os, psycopg, pytest
-from pathlib import Path
+from importlib.resources import files
 
 import cbor2
 from auth_library import emails
@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from psycopg.conninfo import make_conninfo
 
 
-AUTH_SCHEMA = Path(__file__).parent.parent / "database" / "schema.sql"
+AUTH_SCHEMA = files("auth_library").joinpath("schema.sql")
 PASSWORD = "a long password"
 PASSKEY_ORIGIN = "https://example.com"
 

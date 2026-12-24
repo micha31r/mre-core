@@ -27,9 +27,13 @@ development = [
 packages = ["auth_library"]
 package-dir = {"auth_library" = "lib"}
 
-# The empty py.typed file tells type checkers to use this library's type hints.
+# py.typed tells type checkers to use this library's type hints, and schema.sql
+# creates its tables in any app that installs it.
 [tool.setuptools.package-data]
-auth_library = ["py.typed"]
+auth_library = [
+    "py.typed",
+    "schema.sql",
+]
 
 # Strict links let editors find the imports in this folder. The cache keys let
 # uv sync in a service notice a code change.
@@ -38,4 +42,5 @@ config-settings = {editable_mode = "strict"}
 cache-keys = [
     {file = "pyproject.toml"},
     {file = "lib/**/*.py"},
+    {file = "lib/schema.sql"},
 ]

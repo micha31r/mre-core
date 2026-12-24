@@ -2,15 +2,27 @@
 
 ## Adding it to a service
 
-Add the library to the service's `pyproject.toml`:
+Install the library from this repo, the same way as the encryption library:
+
+```bash
+pip install \
+  "git+https://github.com/micha31r/mre-core.git#subdirectory=auth"
+```
+
+With uv, add it to the app's `pyproject.toml` instead:
 
 ```toml
 [project]
 dependencies = ["auth-library"]
 
-[tool.uv.sources]
-auth-library = {path = "../auth"}
+[tool.uv.sources.auth-library]
+git = "https://github.com/micha31r/mre-core.git"
+subdirectory = "auth"
 ```
+
+The repo is private, so wherever the app is built needs access to it, such as a
+GitHub token. The services in this repo use `path = "../auth"` instead, so on
+Vercel, keep the setting that includes files outside the root directory on.
 
 Add the account requests and the error response to its app:
 
@@ -28,15 +40,15 @@ app.exception_handler(RequestValidationError)(report_bad_input)
 app.include_router(auth_router)
 ```
 
-Create the tables before the service's own, and set `DATABASE_URL`:
+Create its tables before the app's own, and set `DATABASE_URL`. The library
+comes with its tables in `schema.sql`:
 
 ```bash
-psql "$DATABASE_URL" -f ../auth/database/schema.sql
-psql "$DATABASE_URL" -f database/schema.sql
+python -c "
+from importlib.resources import files
+print(files('auth_library').joinpath('schema.sql').read_text())
+" | psql "$DATABASE_URL"
 ```
-
-On Vercel, keep the setting that includes files outside the root directory on,
-because the build installs the library from `auth`.
 
 ## Settings
 

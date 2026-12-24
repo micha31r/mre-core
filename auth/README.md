@@ -1,7 +1,8 @@
 # Auth library
 
 Sign up, log in, two-factor authentication and the database connection, for
-every service. Services import it as `auth_library`.
+every service. Services install it from this repo and import it as
+`auth_library`.
 
 ```text
 auth/
@@ -15,9 +16,9 @@ auth/
 │   ├── database.py         # connects to Postgres
 │   ├── errors.py           # error responses without private input
 │   ├── schemas.py          # what requests send and return
+│   ├── schema.sql          # creates the tables
 │   ├── settings.py         # reads environment variables
 │   └── tokens.py           # creates and hashes tokens
-├── database/schema.sql
 ├── docs/
 └── tests/
 ```
