@@ -23,6 +23,20 @@ done
 Each folder gets its own `.venv` with everything it needs, including the tools
 for running its tests.
 
+## Changing the tables
+
+The files in a `database/` folder run in the order of their numbers, and each
+one runs once in every database. To change the tables:
+
+1. Add a file with the next number, such as `003_nicknames.sql`.
+2. Run it in the database of each deployed service that uses the tables. The
+   ones in `auth` are used by every service.
+3. Deploy the services.
+
+```bash
+psql "$DATABASE_URL" -f auth/database/003_nicknames.sql
+```
+
 ## Getting types in the editor
 
 Point the editor's Python interpreter at the `.venv` of the folder you are

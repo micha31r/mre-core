@@ -56,8 +56,6 @@ CREATE TABLE passkey_registrations (
 
 -- Six-digit codes sent by email to confirm an address or to reset a password.
 -- Each account has at most one code for each purpose, and a new one replaces it.
--- The row stays after a code is used up, so its daily count carries over to the
--- next code.
 CREATE TABLE email_codes (
     account_id uuid NOT NULL REFERENCES accounts ON DELETE CASCADE,
     purpose text NOT NULL CHECK (
@@ -66,18 +64,7 @@ CREATE TABLE email_codes (
     code_hash bytea NOT NULL,
     new_email text,
     failed_attempts integer NOT NULL DEFAULT 0,
-    codes_sent_today integer NOT NULL DEFAULT 0,
-    sent_on date,
     created_at timestamptz NOT NULL DEFAULT now(),
     expires_at timestamptz NOT NULL,
     PRIMARY KEY (account_id, purpose)
 );
-
--- Wrong second steps, counted across logins, so someone who knows the password
--- cannot keep starting new logins to guess an authenticator code.
-CREATE TABLE second_step_failures (
-    account_id uuid NOT NULL REFERENCES accounts ON DELETE CASCADE,
-    failed_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE INDEX second_step_failures_by_account ON second_step_failures (account_id, failed_at);

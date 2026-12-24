@@ -18,7 +18,7 @@ auth/
 │   ├── schemas.py          # what requests send and return
 │   ├── settings.py         # reads environment variables
 │   └── tokens.py           # creates and hashes tokens
-├── database/schema.sql     # creates the tables
+├── database/               # creates the tables, in order
 ├── docs/
 ├── tests/
 └── web/                    # login and account screens for React apps

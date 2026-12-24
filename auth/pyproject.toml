@@ -37,7 +37,7 @@ mre_auth = "lib"
 # py.typed tells type checkers to use this library's type hints.
 [tool.setuptools.package-data]
 mre_auth = ["py.typed"]
-"mre_auth.tables" = ["schema.sql"]
+"mre_auth.tables" = ["*.sql"]
 
 # Strict links let editors find the imports in this folder. The cache keys let
 # uv sync in a service notice a code change.
@@ -46,5 +46,5 @@ config-settings = {editable_mode = "strict"}
 cache-keys = [
     {file = "pyproject.toml"},
     {file = "lib/**/*.py"},
-    {file = "database/schema.sql"},
+    {file = "database/*.sql"},
 ]

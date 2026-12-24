@@ -22,7 +22,7 @@ service is separate from an account in another.
 | `settings`       | Reads settings and names any that are missing      |
 | `tokens`         | Creates random tokens and their hashes             |
 
-`database/schema.sql` creates the tables.
+The files in `database/` create the tables, in the order of their numbers.
 
 See [usage](usage.md) for adding it to a service, and
 [contracts](contracts.md) for every request.

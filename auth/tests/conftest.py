@@ -14,7 +14,7 @@ from mre_auth.routes import router
 from psycopg.conninfo import make_conninfo
 
 
-AUTH_SCHEMA = files("mre_auth.tables").joinpath("schema.sql")
+AUTH_TABLES = sorted(files("mre_auth.tables").iterdir(), key=lambda file: file.name)
 PASSWORD = "a long password"
 PASSKEY_ORIGIN = "https://example.com"
 
@@ -184,7 +184,10 @@ def database(monkeypatch):
     with psycopg.connect(database_url, autocommit=True) as connection:
         connection.execute("DROP SCHEMA IF EXISTS auth_test CASCADE")
         connection.execute("CREATE SCHEMA auth_test")
-        connection.execute(AUTH_SCHEMA.read_bytes())
+
+        for file in AUTH_TABLES:
+            connection.execute(file.read_bytes())
+
         yield connection
         connection.execute("DROP SCHEMA auth_test CASCADE")
 

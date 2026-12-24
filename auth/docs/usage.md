@@ -39,12 +39,14 @@ app.include_router(auth_router)
 ```
 
 Create its tables before the app's own, and set `DATABASE_URL`. The library
-comes with its tables in `database/schema.sql`:
+comes with the files that create them:
 
 ```bash
 python -c "
 from importlib.resources import files
-print(files('mre_auth.tables').joinpath('schema.sql').read_text())
+tables = files('mre_auth.tables').iterdir()
+for file in sorted(tables, key=lambda file: file.name):
+    print(file.read_text())
 " | psql "$DATABASE_URL"
 ```
 
@@ -230,6 +232,8 @@ TEST_DATABASE_URL="postgresql://localhost/postgres" uv run pytest
 ```
 
 Then run `uv sync --group development` in each service to pick up the change,
-and deploy each service again.
+and deploy each service again. A change to the tables goes into each service's
+database first, as in [changing the
+tables](../../README.md#changing-the-tables).
 
 The tests create a schema named `auth_test`, and delete it afterwards.
