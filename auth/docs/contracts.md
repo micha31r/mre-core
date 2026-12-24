@@ -106,3 +106,7 @@ Services import these from `mre_auth`.
 | `create_token`        | `tokens`         | A new random token             |
 | `hash_token`          | `tokens`         | The hash to save               |
 | `Text`, `Name`        | `schemas`        | Text Postgres can store        |
+| `set_email_sender`    | `emails`         | Replaces how emails are sent   |
+| `set_email_writer`    | `emails`         | Replaces what emails say       |
+| `Email`               | `emails`         | A subject and text             |
+| `EmailNotSentError`   | `emails`         | Raised when sending fails      |

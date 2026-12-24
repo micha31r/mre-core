@@ -1,4 +1,6 @@
 import smtplib
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import timedelta
 from email.message import EmailMessage
 from typing import Literal
@@ -18,9 +20,26 @@ EMAIL_TOKEN_LIFETIME = timedelta(hours=1)
 TIME_BETWEEN_EMAILS = timedelta(minutes=1)
 
 ConfirmResult = Literal["confirmed", "wrong_token", "email_taken"]
+EmailPurpose = Literal["email_verification", "email_change", "password_reset"]
 
 
-def send_email(to_address: str, subject: str, text: str) -> None:
+@dataclass
+class Email:
+    subject: str
+    text: str
+
+
+class EmailNotSentError(Exception):
+    pass
+
+
+# A sender takes the address, subject and text. A writer takes the purpose and
+# the code, and returns the email.
+EmailSender = Callable[[str, str, str], None]
+EmailWriter = Callable[[EmailPurpose, str], Email]
+
+
+def send_email_with_smtp(to_address: str, subject: str, text: str) -> None:
     message = EmailMessage()
     message["From"] = require_setting("EMAIL_FROM")
     message["To"] = to_address
@@ -29,10 +48,62 @@ def send_email(to_address: str, subject: str, text: str) -> None:
 
     port = int(require_setting("SMTP_PORT"))
 
-    with smtplib.SMTP(require_setting("SMTP_HOST"), port, timeout=10) as server:
-        server.starttls()
-        server.login(require_setting("SMTP_USERNAME"), require_setting("SMTP_PASSWORD"))
-        server.send_message(message)
+    try:
+        with smtplib.SMTP(require_setting("SMTP_HOST"), port, timeout=10) as server:
+            server.starttls()
+            server.login(require_setting("SMTP_USERNAME"), require_setting("SMTP_PASSWORD"))
+            server.send_message(message)
+    except (smtplib.SMTPException, OSError) as error:
+        raise EmailNotSentError(str(error)) from error
+
+
+def write_default_email(purpose: EmailPurpose, code: str) -> Email:
+    app_name = require_setting("APP_NAME")
+
+    if purpose == "email_verification":
+        subject = f"Confirm your {app_name} email"
+        request = "confirm your email address"
+        ignore_unless = "If you did not sign up"
+    elif purpose == "email_change":
+        subject = f"Confirm your new {app_name} email"
+        request = "confirm your new email address"
+        ignore_unless = "If you did not ask for this"
+    else:
+        subject = f"Reset your {app_name} password"
+        request = "reset your password"
+        ignore_unless = "If you did not ask for this"
+
+    instruction = f"Use this code to {request} within an hour:"
+    warning = f"{ignore_unless}, ignore this email."
+    text = f"{instruction}\n\n{code}\n\n{warning}"
+    return Email(subject=subject, text=text)
+
+
+_email_sender: EmailSender = send_email_with_smtp
+_email_writer: EmailWriter = write_default_email
+
+
+def set_email_sender(sender: EmailSender) -> None:
+    """
+    Send emails with this function instead of SMTP, such as with an email
+    provider's API. It raises EmailNotSentError when sending fails.
+    """
+    global _email_sender
+    _email_sender = sender
+
+
+def set_email_writer(writer: EmailWriter) -> None:
+    """
+    Write emails with this function instead of the default text. The email has to
+    contain the code.
+    """
+    global _email_writer
+    _email_writer = writer
+
+
+def _send_code(to_address: str, purpose: EmailPurpose, code: str) -> None:
+    email = _email_writer(purpose, code)
+    _email_sender(to_address, email.subject, email.text)
 
 
 def send_verification_code(connection: Connection[DictRow], account_id: UUID, email: str) -> None:
@@ -44,14 +115,7 @@ def send_verification_code(connection: Connection[DictRow], account_id: UUID, em
         return
 
     token = _create_email_token(connection, account_id, "email_verification", None)
-    app_name = require_setting("APP_NAME")
-
-    send_email(
-        email,
-        f"Confirm your {app_name} email",
-        f"Use this code to confirm your email address within an hour:\n\n{token}\n\n"
-        "If you did not sign up, ignore this email.",
-    )
+    _send_code(email, "email_verification", token)
 
 
 def request_password_reset(connection: Connection[DictRow], email: str) -> None:
@@ -68,14 +132,7 @@ def request_password_reset(connection: Connection[DictRow], email: str) -> None:
         return
 
     token = _create_email_token(connection, account["id"], "password_reset", None)
-    app_name = require_setting("APP_NAME")
-
-    send_email(
-        account["email"],
-        f"Reset your {app_name} password",
-        f"Use this code to reset your password within an hour:\n\n{token}\n\n"
-        "If you did not ask for this, ignore this email.",
-    )
+    _send_code(account["email"], "password_reset", token)
 
 
 def reset_password(connection: Connection[DictRow], token: str, new_password: str) -> bool:
@@ -128,14 +185,7 @@ def request_email_change(
         return False
 
     token = _create_email_token(connection, account_id, "email_change", new_email)
-    app_name = require_setting("APP_NAME")
-
-    send_email(
-        new_email,
-        f"Confirm your new {app_name} email",
-        f"Use this code to confirm your new email address within an hour:\n\n{token}\n\n"
-        "If you did not ask for this, ignore this email.",
-    )
+    _send_code(new_email, "email_change", token)
     return True
 
 
@@ -179,7 +229,11 @@ def confirm_email(connection: Connection[DictRow], token: str) -> ConfirmResult:
     return "confirmed"
 
 
-def _was_sent_recently(connection: Connection[DictRow], account_id: UUID, purpose: str) -> bool:
+def _was_sent_recently(
+    connection: Connection[DictRow],
+    account_id: UUID,
+    purpose: EmailPurpose,
+) -> bool:
     row = connection.execute(
         """
         SELECT
@@ -198,7 +252,7 @@ def _was_sent_recently(connection: Connection[DictRow], account_id: UUID, purpos
 def _create_email_token(
     connection: Connection[DictRow],
     account_id: UUID,
-    purpose: str,
+    purpose: EmailPurpose,
     new_email: str | None,
 ) -> str:
     token = create_token()

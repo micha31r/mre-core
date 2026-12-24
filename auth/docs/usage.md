@@ -66,9 +66,10 @@ missing one returns a `503` that names it.
 | `PASSKEY_ORIGIN`     | The address, such as `https://example.com`          |
 
 Signing up, password resets and email changes need the email settings and
-`APP_NAME`. Passkeys need the passkey settings, and the authenticator app needs
-`APP_NAME`. Any provider with
-SMTP works, such as Resend, Postmark or Amazon SES.
+`APP_NAME`, unless the app [sends emails another
+way](#sending-emails-another-way). Passkeys need the passkey settings, and the
+authenticator app needs `APP_NAME`. Any provider with SMTP works, such as
+Resend, Postmark or Amazon SES.
 
 ## Building the login screens
 
@@ -118,6 +119,74 @@ connection.execute(
         hash_token(service_key),
     ],
 )
+```
+
+## Storing more about each account
+
+Keep the service's own details about an account, such as a display name, in a
+table that points at `accounts.id`:
+
+```sql
+CREATE TABLE profiles (
+    account_id uuid PRIMARY KEY REFERENCES accounts ON DELETE CASCADE,
+    display_name text NOT NULL
+);
+```
+
+Its requests read the account from `LoggedInAccountId`, as in
+[writing requests](#writing-requests). Deleting an account deletes its profile
+too.
+
+## Sending emails another way
+
+Emails go out by SMTP by default. To use an email provider's API instead, give
+the library a function that takes the address, subject and text, and raises
+`EmailNotSentError` if sending fails. For example, with Resend:
+
+```python
+import httpx, os
+from mre_auth.emails import EmailNotSentError, set_email_sender
+
+
+def send_with_resend(to_address: str, subject: str, text: str) -> None:
+    email = {
+        "from": os.environ["EMAIL_FROM"],
+        "to": [to_address],
+        "subject": subject,
+        "text": text,
+    }
+    headers = {"Authorization": f"Bearer {os.environ['RESEND_API_KEY']}"}
+    url = "https://api.resend.com/emails"
+    response = httpx.post(url, json=email, headers=headers)
+
+    if response.is_error:
+        raise EmailNotSentError(response.text)
+
+
+set_email_sender(send_with_resend)
+```
+
+Call it once, where the app starts. The SMTP settings are then not needed.
+
+To change what the emails say, give `set_email_writer` a function that takes the
+purpose and the code, and returns an `Email`. The purpose is
+`email_verification`, `email_change` or `password_reset`, and the email has to
+contain the code:
+
+```python
+from mre_auth.emails import Email, EmailPurpose, set_email_writer
+
+
+def write_email(purpose: EmailPurpose, code: str) -> Email:
+    if purpose == "password_reset":
+        subject = "Reset your password"
+    else:
+        subject = "Confirm your email"
+
+    return Email(subject=subject, text=f"Your code is {code}.")
+
+
+set_email_writer(write_email)
 ```
 
 ## Changing it

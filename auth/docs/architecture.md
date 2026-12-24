@@ -108,6 +108,10 @@ its owner out.
 Reset and confirmation codes go out by email and work once, within an hour. A
 sign-up or reset email goes out at most once a minute for each account.
 
+Emails go out by SMTP, with a default text. A service can replace either, such
+as with an email provider's API, through `set_email_sender` and
+`set_email_writer`.
+
 ## Database connections
 
 Each request gets its own connection, which commits after the request succeeds

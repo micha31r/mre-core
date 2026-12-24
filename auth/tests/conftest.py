@@ -186,7 +186,7 @@ def client(database, sent_emails):
 
 
 @pytest.fixture
-def sent_emails(monkeypatch):
+def sent_emails():
     """
     Collect emails instead of sending them, as (address, subject, text).
     """
@@ -196,5 +196,7 @@ def sent_emails(monkeypatch):
         email = (to_address, subject, text)
         sent.append(email)
 
-    monkeypatch.setattr(emails, "send_email", collect_email)
-    return sent
+    emails.set_email_sender(collect_email)
+    yield sent
+    emails.set_email_sender(emails.send_email_with_smtp)
+    emails.set_email_writer(emails.write_default_email)

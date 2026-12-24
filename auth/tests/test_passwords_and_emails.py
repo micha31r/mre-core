@@ -1,4 +1,6 @@
+import pytest
 from conftest import PASSWORD, read_code
+from mre_auth import emails
 
 
 NEW_PASSWORD = "another long password"
@@ -98,3 +100,34 @@ def test_an_email_code_is_only_for_its_purpose(client, sent_emails):
 
     confirmation = {"token": read_code(sent_emails)}
     assert client.send("POST", "/v1/email/confirm", json=confirmation).status_code == 401
+
+
+def test_a_service_can_write_its_own_emails(client, sent_emails):
+    def write_email(purpose, code):
+        return emails.Email(subject=f"Notes: {purpose}", text=f"Hello\n\n{code}\n\nThanks")
+
+    emails.set_email_writer(write_email)
+    client.create_account("jason@example.com")
+
+    assert sent_emails[-1][1] == "Notes: email_verification"
+    assert client.log_in("jason@example.com").status_code == 200
+
+
+def test_a_failed_email_cancels_the_sign_up(client, database):
+    def fail_to_send(to_address, subject, text):
+        raise emails.EmailNotSentError("The provider is down.")
+
+    emails.set_email_sender(fail_to_send)
+    assert client.sign_up("jason@example.com").status_code == 502
+    assert database.execute("SELECT count(*) FROM accounts").fetchone()[0] == 0
+
+
+def test_smtp_errors_become_email_not_sent_errors(monkeypatch):
+    monkeypatch.setenv("EMAIL_FROM", "Notes <hi@example.com>")
+    monkeypatch.setenv("SMTP_HOST", "127.0.0.1")
+    monkeypatch.setenv("SMTP_PORT", "1")
+    monkeypatch.setenv("SMTP_USERNAME", "user")
+    monkeypatch.setenv("SMTP_PASSWORD", "password")
+
+    with pytest.raises(emails.EmailNotSentError):
+        emails.send_email_with_smtp("jason@example.com", "Subject", "Text")

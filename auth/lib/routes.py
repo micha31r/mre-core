@@ -1,4 +1,3 @@
-import smtplib
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -79,7 +78,7 @@ def sign_up(request: SignUpRequest, connection: DatabaseConnection) -> None:
 
     try:
         emails.send_verification_code(connection, account_id, request.email.lower())
-    except (smtplib.SMTPException, OSError):
+    except emails.EmailNotSentError:
         raise HTTPException(502, "The email could not be sent. Try again.")
 
 
@@ -207,7 +206,7 @@ def change_password(
 def forgot_password(request: ForgotPasswordRequest, connection: DatabaseConnection) -> None:
     try:
         emails.request_password_reset(connection, request.email)
-    except (smtplib.SMTPException, OSError):
+    except emails.EmailNotSentError:
         raise HTTPException(502, "The email could not be sent. Try again.")
 
 
@@ -227,7 +226,7 @@ def change_email(
 
     try:
         is_sent = emails.request_email_change(connection, account_id, request.new_email)
-    except (smtplib.SMTPException, OSError):
+    except emails.EmailNotSentError:
         raise HTTPException(502, "The email could not be sent. Try again.")
 
     if not is_sent:
