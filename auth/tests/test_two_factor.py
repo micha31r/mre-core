@@ -49,7 +49,7 @@ def log_in_with_passkey(client, two_factor_token, passkey):
     return client.send("POST", "/v1/login/passkey/finish", json=body)
 
 
-def test_the_authenticator_app_is_a_second_step(client):
+def test_the_authenticator_app_is_a_second_step(client, database):
     session_token = client.log_in_as_new_account("jason@example.com")
     totp, recovery_codes = turn_on_totp(client, session_token)
     assert len(recovery_codes) == 10
@@ -59,9 +59,10 @@ def test_the_authenticator_app_is_a_second_step(client):
     two_factor_token = result["two_factor_token"]
 
     # The code from turning it on was used already, so the next one is needed.
-    assert send_code(client, "totp", two_factor_token, totp.now()).status_code == 401
-    next_code = totp.generate_otp(totp.timecode(time.time()) + 1)
-    response = send_code(client, "totp", two_factor_token, next_code)
+    used_step = database.execute("SELECT totp_last_time_step FROM accounts").fetchone()[0]
+    used_code = totp.generate_otp(used_step)
+    assert send_code(client, "totp", two_factor_token, used_code).status_code == 401
+    response = send_code(client, "totp", two_factor_token, totp.generate_otp(used_step + 1))
     assert client.is_logged_in(response.json()["session_token"])
     assert "session=" in response.headers["set-cookie"]
 
