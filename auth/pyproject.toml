@@ -29,10 +29,10 @@ packages = [
     "mre_auth",
     "mre_auth.tables",
 ]
-package-dir = {
-    "mre_auth" = "lib",
-    "mre_auth.tables" = "database",
-}
+
+[tool.setuptools.package-dir]
+mre_auth = "lib"
+"mre_auth.tables" = "database"
 
 # py.typed tells type checkers to use this library's type hints.
 [tool.setuptools.package-data]
