@@ -64,12 +64,20 @@ missing one returns a `503` that names it.
 | `SMTP_PASSWORD`      | The password or API key for the SMTP server         |
 | `PASSKEY_RP_ID`      | The website's domain, such as `example.com`         |
 | `PASSKEY_ORIGIN`     | The address, such as `https://example.com`          |
+| `SIGN_UP`            | `open`, the default, or `closed`                    |
 
 Signing up, password resets and email changes need the email settings and
 `APP_NAME`, unless the app [sends emails another
 way](#sending-emails-another-way). Passkeys need the passkey settings, and the
 authenticator app needs `APP_NAME`. Any provider with SMTP works, such as
 Resend, Postmark or Amazon SES.
+
+## Closing sign-up
+
+A service that only its developer uses, such as telemetry, does not need anyone
+else to sign up. Sign up yourself, confirm your email, then set `SIGN_UP` to
+`closed`. New sign-ups then get `403`, while existing accounts keep working. Any
+value other than `open` also closes sign-up, so a typo keeps it closed.
 
 ## Building the login screens
 

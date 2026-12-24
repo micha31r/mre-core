@@ -1,3 +1,4 @@
+import os
 from datetime import timedelta
 from uuid import UUID
 
@@ -21,6 +22,15 @@ def is_password_right(password_hash: str, password: str) -> bool:
         return argon2id.verify(password_hash.encode(), password.encode())
     except InvalidkeyError:
         return False
+
+
+def is_sign_up_open() -> bool:
+    """
+    Return True only when the SIGN_UP setting is "open" or not set. Any other
+    value, such as "closed" or a typo, closes sign-up, so a mistake cannot leave
+    a private service open.
+    """
+    return os.environ.get("SIGN_UP", "open").strip().lower() == "open"
 
 
 def sign_up(connection: Connection[DictRow], email: str, password: str) -> UUID | None:

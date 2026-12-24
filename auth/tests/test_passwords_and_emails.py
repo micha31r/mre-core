@@ -189,3 +189,47 @@ def test_an_expired_code_is_refused(client, sent_emails, database):
     }
     assert client.send("POST", "/v1/email/confirm", json=confirmation).status_code == 401
 
+
+def test_an_account_gets_five_reset_codes_a_day(client, sent_emails, database):
+    client.create_account("jason@example.com")
+
+    for _ in range(7):
+        client.send("POST", "/v1/password/forgot", json={"email": "jason@example.com"})
+
+        # Lets the next request pass the once-a-minute limit.
+        database.execute("UPDATE email_codes SET created_at = now() - interval '2 minutes'")
+
+    reset_emails = [email for email in sent_emails if email[1].startswith("Reset")]
+    assert len(reset_emails) == 5
+
+
+def test_a_new_confirmation_code_can_be_requested(client, sent_emails, database):
+    client.sign_up("jason@example.com")
+    database.execute("UPDATE email_codes SET created_at = now() - interval '2 minutes'")
+
+    for email in ("jason@example.com", "nobody@example.com"):
+        response = client.send("POST", "/v1/email/resend", json={"email": email})
+        assert response.status_code == 204
+
+    assert len(sent_emails) == 2
+    confirmation = {
+        "email": "jason@example.com",
+        "code": read_code(sent_emails),
+    }
+    assert client.send("POST", "/v1/email/confirm", json=confirmation).status_code == 204
+
+    # A confirmed account gets no more confirmation codes.
+    database.execute("UPDATE email_codes SET created_at = now() - interval '2 minutes'")
+    client.send("POST", "/v1/email/resend", json={"email": "jason@example.com"})
+    assert len(sent_emails) == 2
+
+
+def test_email_change_codes_are_limited(client, sent_emails):
+    session_token = client.log_in_as_new_account("jason@example.com")
+    body = {
+        "password": PASSWORD,
+        "new_email": "jason@example.net",
+    }
+    assert client.send("POST", "/v1/email/change", session_token, json=body).status_code == 204
+    assert client.send("POST", "/v1/email/change", session_token, json=body).status_code == 429
+

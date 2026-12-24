@@ -1,11 +1,15 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 from psycopg import Connection
 from psycopg.rows import DictRow
 
 from mre_auth import accounts, emails, passkeys, two_factor
-from mre_auth.authentication import BearerToken, LoggedInAccountId, check_session
+from mre_auth.authentication import (
+    SESSION_COOKIE,
+    BearerToken,
+    LoggedInAccountId,
+)
 from mre_auth.database import DatabaseConnection
 from mre_auth.schemas import (
     Account,
@@ -25,6 +29,7 @@ from mre_auth.schemas import (
     PasswordRequest,
     RecoveryCodes,
     RegisteredPasskey,
+    ResendCodeRequest,
     ResetPasswordRequest,
     SignUpRequest,
     TotpEnableRequest,
@@ -52,7 +57,29 @@ def require_pending_login(connection: Connection[DictRow], two_factor_token: str
     if pending_login is None:
         raise HTTPException(401, "The login has expired. Log in again.")
 
+    if two_factor.has_too_many_failures(connection, pending_login.account_id):
+        raise HTTPException(429, "Too many wrong second steps. Try again in an hour.")
+
     return pending_login
+
+
+def start_session(connection: Connection[DictRow], account_id: UUID, response: Response) -> str:
+    """
+    Create a session and return its token, which also goes into a cookie for
+    browsers. The cookie is HttpOnly so page scripts cannot read it, and
+    SameSite=Strict so other websites cannot make the browser send it.
+    """
+    session_token = accounts.create_session(connection, account_id)
+
+    response.set_cookie(
+        SESSION_COOKIE,
+        session_token,
+        max_age=int(accounts.SESSION_LIFETIME.total_seconds()),
+        httponly=True,
+        secure=True,
+        samesite="strict",
+    )
+    return session_token
 
 
 def finish_second_step(
@@ -60,17 +87,22 @@ def finish_second_step(
     two_factor_token: str,
     account_id: UUID,
     is_right: bool,
+    response: Response,
 ) -> CreatedSession:
     if not is_right:
-        two_factor.record_failed_attempt(connection, two_factor_token)
+        two_factor.record_failed_attempt(connection, two_factor_token, account_id)
         raise HTTPException(401, "The second step is wrong.")
 
     two_factor.end_pending_login(connection, two_factor_token)
-    return CreatedSession(session_token=accounts.create_session(connection, account_id))
+    return CreatedSession(session_token=start_session(connection, account_id, response))
 
 
 @router.post("/v1/signup", status_code=204)
 def sign_up(request: SignUpRequest, connection: DatabaseConnection) -> None:
+
+    if not accounts.is_sign_up_open():
+        raise HTTPException(403, "Sign-up is closed.")
+
     account_id = accounts.sign_up(connection, request.email, request.password)
 
     if account_id is None:
@@ -83,7 +115,11 @@ def sign_up(request: SignUpRequest, connection: DatabaseConnection) -> None:
 
 
 @router.post("/v1/login")
-def log_in(request: LogInRequest, connection: DatabaseConnection) -> LogInResult:
+def log_in(
+    request: LogInRequest,
+    connection: DatabaseConnection,
+    response: Response,
+) -> LogInResult:
     account_id = accounts.find_account_by_password(connection, request.email, request.password)
 
     if account_id is None:
@@ -95,7 +131,7 @@ def log_in(request: LogInRequest, connection: DatabaseConnection) -> LogInResult
     methods = two_factor.list_methods(connection, account_id)
 
     if not methods:
-        session_token = accounts.create_session(connection, account_id)
+        session_token = start_session(connection, account_id, response)
         return LogInResult(
             session_token=session_token,
             two_factor_token=None,
@@ -111,7 +147,11 @@ def log_in(request: LogInRequest, connection: DatabaseConnection) -> LogInResult
 
 
 @router.post("/v1/login/totp")
-def log_in_with_totp(request: CodeLogInRequest, connection: DatabaseConnection) -> CreatedSession:
+def log_in_with_totp(
+    request: CodeLogInRequest,
+    connection: DatabaseConnection,
+    response: Response,
+) -> CreatedSession:
     pending_login = require_pending_login(connection, request.two_factor_token)
     is_right = two_factor.check_totp_code(connection, pending_login.account_id, request.code)
     return finish_second_step(
@@ -119,6 +159,7 @@ def log_in_with_totp(request: CodeLogInRequest, connection: DatabaseConnection) 
         request.two_factor_token,
         pending_login.account_id,
         is_right,
+        response,
     )
 
 
@@ -126,6 +167,7 @@ def log_in_with_totp(request: CodeLogInRequest, connection: DatabaseConnection) 
 def log_in_with_recovery_code(
     request: CodeLogInRequest,
     connection: DatabaseConnection,
+    response: Response,
 ) -> CreatedSession:
     pending_login = require_pending_login(connection, request.two_factor_token)
     is_right = two_factor.use_recovery_code(connection, pending_login.account_id, request.code)
@@ -134,6 +176,7 @@ def log_in_with_recovery_code(
         request.two_factor_token,
         pending_login.account_id,
         is_right,
+        response,
     )
 
 
@@ -152,6 +195,7 @@ def start_passkey_log_in(
 def finish_passkey_log_in(
     request: PasskeyLogInFinishRequest,
     connection: DatabaseConnection,
+    response: Response,
 ) -> CreatedSession:
     pending_login = require_pending_login(connection, request.two_factor_token)
     is_right = False
@@ -169,12 +213,22 @@ def finish_passkey_log_in(
         request.two_factor_token,
         pending_login.account_id,
         is_right,
+        response,
     )
 
 
-@router.post("/v1/logout", status_code=204, dependencies=[Depends(check_session)])
-def log_out(session_token: BearerToken, connection: DatabaseConnection) -> None:
+@router.post("/v1/logout", status_code=204)
+def log_out(
+    session_token: BearerToken,
+    connection: DatabaseConnection,
+    response: Response,
+) -> None:
+    """
+    End the session if it still exists, and always clear the cookie, so a browser
+    whose session already ended can still log out.
+    """
     accounts.log_out(connection, session_token)
+    response.delete_cookie(SESSION_COOKIE, httponly=True, secure=True, samesite="strict")
 
 
 @router.get("/v1/account")
@@ -231,12 +285,23 @@ def change_email(
     require_password(connection, account_id, request.password)
 
     try:
-        is_sent = emails.request_email_change(connection, account_id, request.new_email)
+        result = emails.request_email_change(connection, account_id, request.new_email)
     except emails.EmailNotSentError:
         raise HTTPException(502, "The email could not be sent. Try again.")
 
-    if not is_sent:
+    if result == "email_taken":
         raise HTTPException(409, "This email already has an account.")
+
+    if result == "too_soon":
+        raise HTTPException(429, "Wait a minute before asking for another code.")
+
+
+@router.post("/v1/email/resend", status_code=204)
+def resend_code(request: ResendCodeRequest, connection: DatabaseConnection) -> None:
+    try:
+        emails.resend_verification_code(connection, request.email)
+    except emails.EmailNotSentError:
+        raise HTTPException(502, "The email could not be sent. Try again.")
 
 
 @router.post("/v1/email/confirm", status_code=204)

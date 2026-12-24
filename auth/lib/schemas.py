@@ -74,6 +74,10 @@ class ChangeEmailRequest(BaseModel):
     new_email: Email
 
 
+class ResendCodeRequest(BaseModel):
+    email: Text
+
+
 class ConfirmEmailRequest(BaseModel):
     email: Text
     code: Text

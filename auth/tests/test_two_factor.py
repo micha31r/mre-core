@@ -63,6 +63,7 @@ def test_the_authenticator_app_is_a_second_step(client):
     next_code = totp.generate_otp(totp.timecode(time.time()) + 1)
     response = send_code(client, "totp", two_factor_token, next_code)
     assert client.is_logged_in(response.json()["session_token"])
+    assert "session=" in response.headers["set-cookie"]
 
     # The finished login cannot be used again, even with another second step.
     response = send_code(client, "recovery_code", two_factor_token, recovery_codes[0])
@@ -200,3 +201,21 @@ def test_a_missing_setting_is_named(client, monkeypatch):
     response = client.send("POST", "/v1/passkeys/register/start", session_token, json=body)
     assert response.status_code == 503
     assert "PASSKEY_RP_ID" in response.json()["detail"]
+
+
+def test_wrong_second_steps_are_limited_across_logins(client):
+    session_token = client.log_in_as_new_account("jason@example.com")
+    totp, _ = turn_on_totp(client, session_token)
+
+    # Two logins with five wrong codes each use up the account's ten an hour.
+    for _ in range(2):
+        two_factor_token = start_log_in(client, "jason@example.com")["two_factor_token"]
+
+        for _ in range(5):
+            send_code(client, "totp", two_factor_token, "000000")
+
+    two_factor_token = start_log_in(client, "jason@example.com")["two_factor_token"]
+    next_code = totp.generate_otp(totp.timecode(time.time()) + 1)
+    response = send_code(client, "totp", two_factor_token, next_code)
+    assert response.status_code == 429
+

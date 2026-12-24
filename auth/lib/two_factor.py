@@ -14,8 +14,10 @@ from mre_auth.tokens import create_token, hash_token
 
 PENDING_LOGIN_LIFETIME = timedelta(minutes=5)
 
-# A six-digit code can be guessed, so a login is cancelled after a few wrong ones.
+# A six-digit code can be guessed, so a login is cancelled after a few wrong ones,
+# and an account gets only a few wrong second steps an hour across all logins.
 MOST_FAILED_ATTEMPTS = 5
+MOST_FAILURES_PER_HOUR = 10
 
 RECOVERY_CODE_COUNT = 10
 RECOVERY_CODE_ALPHABET = "abcdefghijklmnopqrstuvwxyz234567"
@@ -99,13 +101,40 @@ def save_passkey_challenge(connection: Connection[DictRow], token: str, challeng
     )
 
 
-def record_failed_attempt(connection: Connection[DictRow], token: str) -> None:
+def has_too_many_failures(connection: Connection[DictRow], account_id: UUID) -> bool:
+    row = connection.execute(
+        """
+        SELECT count(*) AS failures
+        FROM second_step_failures
+        WHERE account_id = %s AND failed_at > now() - interval '1 hour'
+        """,
+        [account_id],
+    ).fetchone()
+    assert row is not None
+
+    failures: int = row["failures"]
+    return failures >= MOST_FAILURES_PER_HOUR
+
+
+def record_failed_attempt(connection: Connection[DictRow], token: str, account_id: UUID) -> None:
     """
-    Count a wrong second step, and cancel the login after the last allowed one.
+    Count a wrong second step for the login and for the account, and cancel the
+    login after its last allowed try.
 
     This commits at once, because the request then fails, and a failed request
     saves nothing.
     """
+    connection.execute(
+        """
+        DELETE FROM second_step_failures
+        WHERE account_id = %s AND failed_at < now() - interval '1 day'
+        """,
+        [account_id],
+    )
+    connection.execute(
+        "INSERT INTO second_step_failures (account_id) VALUES (%s)",
+        [account_id],
+    )
     connection.execute(
         "UPDATE pending_logins SET failed_attempts = failed_attempts + 1 WHERE token_hash = %s",
         [hash_token(token)],

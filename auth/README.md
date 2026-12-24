@@ -20,7 +20,8 @@ auth/
 │   └── tokens.py           # creates and hashes tokens
 ├── database/schema.sql     # creates the tables
 ├── docs/
-└── tests/
+├── tests/
+└── web/                    # login and account screens for React apps
 ```
 
 - [Usage](docs/usage.md): adding it to a service, settings and changing it

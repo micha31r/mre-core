@@ -179,6 +179,7 @@ def database(monkeypatch):
     monkeypatch.setenv("APP_NAME", "Notes")
     monkeypatch.setenv("PASSKEY_RP_ID", "example.com")
     monkeypatch.setenv("PASSKEY_ORIGIN", PASSKEY_ORIGIN)
+    monkeypatch.delenv("SIGN_UP", raising=False)
 
     with psycopg.connect(database_url, autocommit=True) as connection:
         connection.execute("DROP SCHEMA IF EXISTS auth_test CASCADE")

@@ -1,4 +1,5 @@
-from conftest import PASSWORD, read_code
+from conftest import PASSWORD, app, read_code
+from fastapi.testclient import TestClient
 
 
 def test_a_session_lasts_until_log_out(client):
@@ -57,6 +58,23 @@ def test_the_owner_of_an_email_can_take_back_an_unconfirmed_account(client, data
     assert client.log_in("jason@example.com", "someone else's password").status_code == 401
 
 
+def test_sign_up_can_be_closed(client, monkeypatch):
+    client.create_account("jason@example.com")
+    monkeypatch.setenv("SIGN_UP", "closed")
+
+    response = client.sign_up("alice@example.com")
+    assert response.status_code == 403
+    assert response.json() == {"detail": "Sign-up is closed."}
+    assert client.log_in("jason@example.com").status_code == 200
+
+    # Any value other than "open" closes sign-up, so a typo cannot leave it open.
+    monkeypatch.setenv("SIGN_UP", "close")
+    assert client.sign_up("alice@example.com").status_code == 403
+
+    monkeypatch.setenv("SIGN_UP", "open")
+    assert client.sign_up("alice@example.com").status_code == 204
+
+
 def test_one_email_has_one_account(client):
     client.create_account("jason@example.com")
     assert client.sign_up("Jason@Example.com", "another password").status_code == 409
@@ -108,3 +126,41 @@ def test_signing_up_again_clears_an_unconfirmed_admin(client, database):
 
     client.create_account("admin@example.com")
     assert database.execute("SELECT is_admin FROM accounts").fetchone()[0] is False
+
+
+def test_browsers_stay_logged_in_with_a_cookie(client):
+    client.create_account("jason@example.com")
+    browser = TestClient(app, base_url="https://testserver")
+    credentials = {
+        "email": "jason@example.com",
+        "password": PASSWORD,
+    }
+    response = browser.post("/v1/login", json=credentials)
+
+    cookie_header = response.headers["set-cookie"].lower()
+    assert "session=" in cookie_header
+    assert "httponly" in cookie_header
+    assert "secure" in cookie_header
+    assert "samesite=strict" in cookie_header
+
+    # The browser sends the cookie on its own, with no Authorization header.
+    assert browser.get("/account_id").status_code == 200
+
+    assert browser.post("/v1/logout").status_code == 204
+    assert browser.get("/account_id").status_code == 401
+
+
+def test_logging_out_clears_the_cookie_even_after_the_session_ended(client, database):
+    client.create_account("jason@example.com")
+    browser = TestClient(app, base_url="https://testserver")
+    credentials = {
+        "email": "jason@example.com",
+        "password": PASSWORD,
+    }
+    browser.post("/v1/login", json=credentials)
+    assert "__Host-session" in browser.cookies
+
+    database.execute("DELETE FROM sessions")
+    assert browser.post("/v1/logout").status_code == 204
+    assert "__Host-session" not in browser.cookies
+

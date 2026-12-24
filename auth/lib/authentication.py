@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, HTTPException
+from fastapi import Cookie, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from mre_auth import accounts
@@ -14,11 +14,26 @@ BearerCredentials = Annotated[
 ]
 
 
-def read_bearer_token(credentials: BearerCredentials) -> str:
-    if credentials is None:
-        raise HTTPException(401, "Send a key as Authorization: Bearer <key>.")
+# Browsers send the session in this cookie, which the login requests set. The
+# __Host- prefix makes browsers refuse a cookie of this name from any other host,
+# so a sibling subdomain cannot plant its own session.
+SESSION_COOKIE = "__Host-session"
 
-    return credentials.credentials
+SessionCookie = Annotated[str | None, Cookie(alias=SESSION_COOKIE)]
+
+
+def read_bearer_token(credentials: BearerCredentials, session_cookie: SessionCookie = None) -> str:
+    """
+    Return the key from the Authorization header, or else the session cookie.
+    """
+
+    if credentials is not None:
+        return credentials.credentials
+
+    if session_cookie:
+        return session_cookie
+
+    raise HTTPException(401, "Log in, or send a key as Authorization: Bearer <key>.")
 
 
 BearerToken = Annotated[str, Depends(read_bearer_token)]

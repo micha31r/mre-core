@@ -62,10 +62,20 @@ inbox.
 The password always comes first. The second step is a separate request, and it
 only works with the two-factor token from a right password.
 
+The session token comes back in the response, and also in a `__Host-session`
+cookie for browsers. The cookie is `HttpOnly`, so page scripts cannot read it,
+and `SameSite=Strict`, so other websites cannot make the browser send it. The
+`__Host-` prefix makes browsers refuse a cookie of that name set by any other
+host, such as a sibling subdomain. Apps and
+scripts send the token as `Authorization: Bearer <token>` instead.
+
 | Rule                                   | Why                               |
 | -------------------------------------- | --------------------------------- |
 | Sessions last 30 days                  | A stolen token stops working      |
 | A login ends after 5 wrong steps       | Six digits cannot be guessed      |
+| 10 wrong second steps an hour          | New logins give no more guesses   |
+| An email code ends after 5 wrong tries | Six digits cannot be guessed      |
+| 5 email codes a day for each purpose   | Inboxes and the quota stay safe   |
 | Each authenticator code works once     | A seen code cannot be reused      |
 | Each recovery code works once          | A used code cannot be reused      |
 | Unknown emails are as slow             | The time does not reveal accounts |

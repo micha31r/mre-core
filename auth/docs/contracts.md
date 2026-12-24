@@ -2,9 +2,15 @@
 
 ## Requests
 
-`routes.router` adds these requests to a service. Bodies are JSON, and the
-session token is sent as `Authorization: Bearer <token>`. A successful request
-returns `200`, or `201` if it created something, or `204` if it returns nothing.
+`routes.router` adds these requests to a service. Bodies are JSON. A successful
+request returns `200`, or `201` if it created something, or `204` if it returns
+nothing.
+
+Finishing a login returns the session token, and also sets it in a
+`__Host-session` cookie for browsers. Later requests send it as
+`Authorization: Bearer <token>`, or a browser sends the cookie on its own.
+Logging out ends the session and clears the cookie, and works even after the
+session has ended.
 
 ### Logging in
 
@@ -30,7 +36,6 @@ These need the session token. The account has the `email`, `is_admin`, whether
 
 | Request                    | Sends                      | Returns     |
 | -------------------------- | -------------------------- | ----------- |
-| `POST /v1/logout`          | Nothing                    | Nothing     |
 | `GET /v1/account`          | Nothing                    | The account |
 | `POST /v1/password/change` | `password`, `new_password` | Nothing     |
 | `POST /v1/email/change`    | `password`, `new_email`    | Nothing     |
@@ -38,15 +43,22 @@ These need the session token. The account has the `email`, `is_admin`, whether
 ### Codes sent by email
 
 These need no session, because the code proves who is asking. Signing up sends
-a code that `/v1/email/confirm` takes, and so does `/v1/email/change`. An
-account logs in once its email is confirmed. For a new email, send the new
-address, the one the code went to.
+a code that `/v1/email/confirm` takes, and so does `/v1/email/change`.
+`/v1/email/resend` sends a new one to an unconfirmed account. An account logs
+in once its email is confirmed. For a new email, send the new address, the one
+the code went to.
 
 | Request                    | Sends                           | Returns |
 | -------------------------- | ------------------------------- | ------- |
+| `POST /v1/logout`          | Nothing                         | Nothing |
 | `POST /v1/password/forgot` | `email`                         | Nothing |
 | `POST /v1/password/reset`  | `email`, `code`, `new_password` | Nothing |
+| `POST /v1/email/resend`    | `email`                         | Nothing |
 | `POST /v1/email/confirm`   | `email`, `code`                 | Nothing |
+
+An account gets a code at most once a minute and 5 times a day for each
+purpose. `/v1/password/forgot` and `/v1/email/resend` return `204` either way,
+so they do not show which emails have an account.
 
 ### Second steps
 
@@ -79,15 +91,16 @@ Emails are compared in any case, and recovery codes with or without dashes.
 
 ## Errors
 
-| Status | When it is returned                                  |
-| ------ | ---------------------------------------------------- |
-| `401`  | A wrong email, password, code or second step         |
-| `403`  | Wrong password, unconfirmed email, or not an admin   |
-| `404`  | You have no passkey with this ID                     |
-| `409`  | The email is taken, or the change is already made    |
-| `422`  | The input breaks a rule, or a passkey does not match |
-| `502`  | The email could not be sent                          |
-| `503`  | A setting this request needs is missing              |
+| Status | When it is returned                                                |
+| ------ | ------------------------------------------------------------------ |
+| `401`  | A wrong email, password, code or second step                       |
+| `403`  | Wrong password, unconfirmed email, not an admin, or sign-up closed |
+| `404`  | You have no passkey with this ID                                   |
+| `409`  | The email is taken, or the change is already made                  |
+| `422`  | The input breaks a rule, or a passkey does not match               |
+| `429`  | Too many wrong second steps, or codes asked for too often          |
+| `502`  | The email could not be sent                                        |
+| `503`  | A setting this request needs is missing                            |
 
 Each of these has a `detail` that says what is wrong. A `401` also comes back
 when a session or a login has ended.
