@@ -3,7 +3,7 @@ from cryptography.hazmat.primitives import hpke
 from cryptography.hazmat.primitives.asymmetric import ec, mlkem
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
-from encryption_library.core.errors import DecryptionError
+from mre_encryption.core.errors import DecryptionError
 
 
 # The first byte of private keys, public keys and everything a KeyPair encrypts.

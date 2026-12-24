@@ -1,7 +1,7 @@
 from typing import Protocol
 
-from encryption_library.core import Key, share_key
-from encryption_library.workspaces.errors import AlreadyExistsError
+from mre_encryption.core import Key, share_key
+from mre_encryption.workspaces.errors import AlreadyExistsError
 
 
 # Key IDs and holder IDs start with their kind, which keeps a member and a

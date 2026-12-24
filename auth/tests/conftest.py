@@ -2,19 +2,19 @@ import base64, hashlib, json, os, psycopg, pytest
 from importlib.resources import files
 
 import cbor2
-from auth_library import emails
-from auth_library.authentication import LoggedInAccountId
-from auth_library.errors import report_bad_input
-from auth_library.routes import router
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
+from mre_auth import emails
+from mre_auth.authentication import LoggedInAccountId
+from mre_auth.errors import report_bad_input
+from mre_auth.routes import router
 from psycopg.conninfo import make_conninfo
 
 
-AUTH_SCHEMA = files("auth_library").joinpath("schema.sql")
+AUTH_SCHEMA = files("mre_auth").joinpath("schema.sql")
 PASSWORD = "a long password"
 PASSKEY_ORIGIN = "https://example.com"
 

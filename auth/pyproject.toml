@@ -3,7 +3,7 @@ requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "auth-library"
+name = "mre-auth"
 version = "0.1.0"
 description = "Accounts, sign-in and database connections for every service."
 requires-python = ">=3.12"
@@ -22,15 +22,15 @@ development = [
     "pytest>=9",
 ]
 
-# The code lives in the lib folder but is imported as auth_library.
+# The code lives in the lib folder but is imported as mre_auth.
 [tool.setuptools]
-packages = ["auth_library"]
-package-dir = {"auth_library" = "lib"}
+packages = ["mre_auth"]
+package-dir = {"mre_auth" = "lib"}
 
 # py.typed tells type checkers to use this library's type hints, and schema.sql
 # creates its tables in any app that installs it.
 [tool.setuptools.package-data]
-auth_library = [
+mre_auth = [
     "py.typed",
     "schema.sql",
 ]

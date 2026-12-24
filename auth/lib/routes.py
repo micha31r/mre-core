@@ -5,10 +5,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from psycopg import Connection
 from psycopg.rows import DictRow
 
-from auth_library import accounts, emails, passkeys, two_factor
-from auth_library.authentication import BearerToken, LoggedInAccountId, check_session
-from auth_library.database import DatabaseConnection
-from auth_library.schemas import (
+from mre_auth import accounts, emails, passkeys, two_factor
+from mre_auth.authentication import BearerToken, LoggedInAccountId, check_session
+from mre_auth.database import DatabaseConnection
+from mre_auth.schemas import (
     Account,
     ChangeEmailRequest,
     ChangePasswordRequest,
@@ -31,7 +31,7 @@ from auth_library.schemas import (
     TotpEnableRequest,
     TotpSetUp,
 )
-from auth_library.two_factor import PendingLogin
+from mre_auth.two_factor import PendingLogin
 
 
 router = APIRouter()

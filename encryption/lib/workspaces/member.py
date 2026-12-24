@@ -1,7 +1,7 @@
 import time
 from datetime import timedelta
 
-from encryption_library.core import (
+from mre_encryption.core import (
     DecryptionError,
     Key,
     KeyPair,
@@ -12,9 +12,9 @@ from encryption_library.core import (
     share_key,
     unlock_private_key,
 )
-from encryption_library.workspaces.document import Document
-from encryption_library.workspaces.errors import AccessDeniedError
-from encryption_library.workspaces.key_store import (
+from mre_encryption.workspaces.document import Document
+from mre_encryption.workspaces.errors import AccessDeniedError
+from mre_encryption.workspaces.key_store import (
     DOCUMENT_PREFIX,
     MEMBER_PREFIX,
     WORKSPACE_PREFIX,
@@ -22,9 +22,9 @@ from encryption_library.workspaces.key_store import (
     check_id_is_unused,
     share_with_member,
 )
-from encryption_library.workspaces.protected_key_store import ProtectedKeyStore
-from encryption_library.workspaces.session_token import create_session_token, read_session_token
-from encryption_library.workspaces.workspace import Workspace
+from mre_encryption.workspaces.protected_key_store import ProtectedKeyStore
+from mre_encryption.workspaces.session_token import create_session_token, read_session_token
+from mre_encryption.workspaces.workspace import Workspace
 
 
 # A member's private key is held by their password and by each of their sessions.

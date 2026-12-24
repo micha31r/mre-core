@@ -7,9 +7,9 @@ from uuid import UUID
 from psycopg import Connection
 from psycopg.rows import DictRow
 
-from auth_library.accounts import hash_password
-from auth_library.settings import require_setting
-from auth_library.tokens import create_token, hash_token
+from mre_auth.accounts import hash_password
+from mre_auth.settings import require_setting
+from mre_auth.tokens import create_token, hash_token
 
 
 EMAIL_TOKEN_LIFETIME = timedelta(hours=1)

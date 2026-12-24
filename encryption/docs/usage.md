@@ -9,12 +9,25 @@ pip install \
   "git+https://github.com/micha31r/mre-core.git#subdirectory=encryption"
 ```
 
+With uv, add it to the app's `pyproject.toml` instead:
+
+```toml
+[project]
+dependencies = ["mre-encryption"]
+
+[tool.uv.sources.mre-encryption]
+git = "https://github.com/micha31r/mre-core.git"
+subdirectory = "encryption"
+```
+
+The services in this repo use `path = "../encryption"` instead.
+
 Create a server key once, and save the result in your secret store:
 
 ```bash
 python -c "
 import base64
-from encryption_library.core import create_key
+from mre_encryption.core import create_key
 print(base64.b64encode(create_key().raw_bytes).decode())
 "
 ```
@@ -23,7 +36,7 @@ Load it when the app starts:
 
 ```python
 import base64, os
-from encryption_library.core import Key
+from mre_encryption.core import Key
 
 server_key = Key(base64.b64decode(os.environ["SERVER_KEY"]))
 ```
@@ -34,7 +47,7 @@ are described in [`KeyStore`](../lib/workspaces/key_store.py).
 ## Example
 
 ```python
-from encryption_library.workspaces import create_member, unlock_member
+from mre_encryption.workspaces import create_member, unlock_member
 
 # Sign up, then create a workspace and a document.
 alice = create_member(key_store, server_key, "user_1", alice_password)
@@ -60,7 +73,7 @@ Start a session after a password login, and put the token in a cookie:
 
 ```python
 from datetime import timedelta
-from encryption_library.workspaces import end_session, open_session
+from mre_encryption.workspaces import end_session, open_session
 
 token = alice.start_session(valid_for=timedelta(days=7))
 ```

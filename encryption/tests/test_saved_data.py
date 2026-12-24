@@ -1,8 +1,8 @@
 import base64, json
 from pathlib import Path
 
-from encryption_library.core import Key
-from encryption_library.workspaces import unlock_member
+from mre_encryption.core import Key
+from mre_encryption.workspaces import unlock_member
 
 
 # Data saved by version 1 of each format. Keep this file unchanged, because it

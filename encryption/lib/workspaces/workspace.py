@@ -1,7 +1,7 @@
-from encryption_library.core import Key, create_key
-from encryption_library.workspaces.document import Document
-from encryption_library.workspaces.errors import AccessDeniedError
-from encryption_library.workspaces.key_store import (
+from mre_encryption.core import Key, create_key
+from mre_encryption.workspaces.document import Document
+from mre_encryption.workspaces.errors import AccessDeniedError
+from mre_encryption.workspaces.key_store import (
     DOCUMENT_PREFIX,
     MEMBER_PREFIX,
     WORKSPACE_PREFIX,

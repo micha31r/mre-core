@@ -2,8 +2,8 @@ from datetime import timedelta
 
 import pytest
 
-from encryption_library.core import DecryptionError, create_key
-from encryption_library.workspaces import (
+from mre_encryption.core import DecryptionError, create_key
+from mre_encryption.workspaces import (
     AccessDeniedError,
     AlreadyExistsError,
     create_member,

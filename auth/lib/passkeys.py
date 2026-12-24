@@ -17,7 +17,7 @@ from webauthn.helpers import parse_authentication_credential_json
 from webauthn.helpers.exceptions import WebAuthnException
 from webauthn.helpers.structs import PublicKeyCredentialDescriptor
 
-from auth_library.settings import require_setting
+from mre_auth.settings import require_setting
 
 
 CHALLENGE_LIFETIME = timedelta(minutes=5)

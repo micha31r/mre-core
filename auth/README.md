@@ -2,7 +2,7 @@
 
 Sign up, log in, two-factor authentication and the database connection, for
 every service. Services install it from this repo and import it as
-`auth_library`.
+`mre_auth`.
 
 ```text
 auth/

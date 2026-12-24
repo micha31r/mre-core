@@ -1,5 +1,5 @@
-from encryption_library.core import Key
-from encryption_library.workspaces.key_store import (
+from mre_encryption.core import Key
+from mre_encryption.workspaces.key_store import (
     DOCUMENT_PREFIX,
     MEMBER_PREFIX,
     KeyStore,

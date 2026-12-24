@@ -1,8 +1,8 @@
 import secrets
 from dataclasses import dataclass
 
-from encryption_library.core import Key, create_key
-from encryption_library.workspaces.errors import AccessDeniedError
+from mre_encryption.core import Key, create_key
+from mre_encryption.workspaces.errors import AccessDeniedError
 
 
 @dataclass

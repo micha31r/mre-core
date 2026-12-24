@@ -8,8 +8,8 @@ from psycopg.rows import DictRow
 from pyotp import random_base32
 from pyotp.totp import TOTP
 
-from auth_library.settings import require_setting
-from auth_library.tokens import create_token, hash_token
+from mre_auth.settings import require_setting
+from mre_auth.tokens import create_token, hash_token
 
 
 PENDING_LOGIN_LIFETIME = timedelta(minutes=5)

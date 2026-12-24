@@ -3,7 +3,7 @@ requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "encryption-library"
+name = "mre-encryption"
 version = "0.1.0"
 description = "Encrypts data and shares the keys between users."
 requires-python = ">=3.10"
@@ -18,18 +18,18 @@ dependencies = [
 [dependency-groups]
 test = ["pytest>=9"]
 
-# The code lives in the lib folder but is imported as encryption_library.
+# The code lives in the lib folder but is imported as mre_encryption.
 [tool.setuptools]
 packages = [
-    "encryption_library",
-    "encryption_library.core",
-    "encryption_library.workspaces",
+    "mre_encryption",
+    "mre_encryption.core",
+    "mre_encryption.workspaces",
 ]
-package-dir = {"encryption_library" = "lib"}
+package-dir = {"mre_encryption" = "lib"}
 
 # The empty py.typed file tells type checkers to use this library's type hints.
 [tool.setuptools.package-data]
-encryption_library = ["py.typed"]
+mre_encryption = ["py.typed"]
 
 # Strict links let editors find the imports in this folder. The cache keys let
 # uv sync in a service notice a code change.

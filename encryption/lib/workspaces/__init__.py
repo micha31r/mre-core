@@ -1,15 +1,15 @@
-from encryption_library.workspaces.document import Document
-from encryption_library.workspaces.errors import AccessDeniedError, AlreadyExistsError
-from encryption_library.workspaces.key_store import KeyStore
-from encryption_library.workspaces.member import (
+from mre_encryption.workspaces.document import Document
+from mre_encryption.workspaces.errors import AccessDeniedError, AlreadyExistsError
+from mre_encryption.workspaces.key_store import KeyStore
+from mre_encryption.workspaces.member import (
     Member,
     create_member,
     end_session,
     open_session,
     unlock_member,
 )
-from encryption_library.workspaces.protected_key_store import replace_server_key
-from encryption_library.workspaces.workspace import Workspace
+from mre_encryption.workspaces.protected_key_store import replace_server_key
+from mre_encryption.workspaces.workspace import Workspace
 
 
 __all__ = [

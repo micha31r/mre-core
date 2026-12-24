@@ -1,7 +1,7 @@
 import json
 
-from encryption_library.core import Key
-from encryption_library.workspaces.key_store import KeyStore
+from mre_encryption.core import Key
+from mre_encryption.workspaces.key_store import KeyStore
 
 
 class ProtectedKeyStore:

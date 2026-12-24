@@ -2,7 +2,7 @@ import nacl.utils
 from nacl.exceptions import CryptoError
 from nacl.secret import Aead
 
-from encryption_library.core.errors import DecryptionError
+from mre_encryption.core.errors import DecryptionError
 
 
 # The first byte of everything a Key encrypts. Version 1 is XChaCha20-Poly1305.

@@ -6,7 +6,7 @@ from nacl.pwhash import argon2id
 from psycopg import Connection
 from psycopg.rows import DictRow
 
-from auth_library.tokens import create_token, hash_token
+from mre_auth.tokens import create_token, hash_token
 
 
 SESSION_LIFETIME = timedelta(days=30)

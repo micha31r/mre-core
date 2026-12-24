@@ -2,9 +2,9 @@ import nacl.utils, unicodedata
 from nacl.pwhash import argon2id
 from nacl.secret import Aead
 
-from encryption_library.core.errors import DecryptionError
-from encryption_library.core.key import Key
-from encryption_library.core.key_pair import KeyPair
+from mre_encryption.core.errors import DecryptionError
+from mre_encryption.core.key import Key
+from mre_encryption.core.key_pair import KeyPair
 
 
 # The first byte of every locked private key. Version 1 is Argon2id with the

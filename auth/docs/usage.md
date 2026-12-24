@@ -13,22 +13,20 @@ With uv, add it to the app's `pyproject.toml` instead:
 
 ```toml
 [project]
-dependencies = ["auth-library"]
+dependencies = ["mre-auth"]
 
-[tool.uv.sources.auth-library]
+[tool.uv.sources.mre-auth]
 git = "https://github.com/micha31r/mre-core.git"
 subdirectory = "auth"
 ```
 
-The repo is private, so wherever the app is built needs access to it, such as a
-GitHub token. The services in this repo use `path = "../auth"` instead, so on
-Vercel, keep the setting that includes files outside the root directory on.
+The services in this repo use `path = "../auth"` instead.
 
 Add the account requests and the error response to its app:
 
 ```python
-from auth_library.errors import report_bad_input
-from auth_library.routes import router as auth_router
+from mre_auth.errors import report_bad_input
+from mre_auth.routes import router as auth_router
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 
@@ -46,7 +44,7 @@ comes with its tables in `schema.sql`:
 ```bash
 python -c "
 from importlib.resources import files
-print(files('auth_library').joinpath('schema.sql').read_text())
+print(files('mre_auth').joinpath('schema.sql').read_text())
 " | psql "$DATABASE_URL"
 ```
 

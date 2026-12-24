@@ -2,7 +2,7 @@
 
 ## Core
 
-Import these from `encryption_library.core`.
+Import these from `mre_encryption.core`.
 
 ### Key
 
@@ -35,7 +35,7 @@ A member's private key and its matching public key.
 
 ## Workspaces
 
-Import these from `encryption_library.workspaces`.
+Import these from `mre_encryption.workspaces`.
 
 ### Member
 

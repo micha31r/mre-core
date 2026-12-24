@@ -93,7 +93,7 @@ when a session or a login has ended.
 
 ## Modules
 
-Services import these from `auth_library`.
+Services import these from `mre_auth`.
 
 | Name                  | Module           | What it is                     |
 | --------------------- | ---------------- | ------------------------------ |

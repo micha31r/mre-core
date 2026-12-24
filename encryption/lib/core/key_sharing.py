@@ -1,6 +1,6 @@
-from encryption_library.core.errors import DecryptionError
-from encryption_library.core.key import Key
-from encryption_library.core.key_pair import KeyPair, encrypt_for_public_key
+from mre_encryption.core.errors import DecryptionError
+from mre_encryption.core.key import Key
+from mre_encryption.core.key_pair import KeyPair, encrypt_for_public_key
 
 
 def share_key(key: Key, recipient_public_key: bytes) -> bytes:
