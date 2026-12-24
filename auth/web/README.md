@@ -13,6 +13,7 @@ so the app's bundler compiles it.
 | `useAuth`         | `account`, `isLoading`, `refreshAccount` and `logOut`   |
 | `RequireAuth`     | The login screens when logged out, else its children    |
 | `AccountSettings` | Password, email, second steps and logging out           |
+| `AppLogin`        | Asks whether an app may use the account                 |
 | `apiRequest`      | A same-origin JSON or `FormData` request to the backend |
 | `ApiError`        | What `apiRequest` throws, with `status` and `message`   |
 | `Account`         | The type of what `/v1/account` returns                  |
@@ -29,6 +30,15 @@ createRoot(document.getElementById("root")!).render(
     </RequireAuth>
   </AuthProvider>,
 );
+```
+
+## Logging in to an app
+
+An app on a computer or phone opens `/connect` in the browser to log in. Show
+`AppLogin` there, inside `RequireAuth`, with the address that opens the app:
+
+```tsx
+<AppLogin appName="Notes" callbackUrl="notes://login" />
 ```
 
 ## Adding it to an app in this repo

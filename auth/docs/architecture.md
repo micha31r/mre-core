@@ -16,6 +16,7 @@ service is separate from an account in another.
 | `two_factor`     | Runs second steps and recovery codes               |
 | `passkeys`       | Registers passkeys and checks their signatures     |
 | `emails`         | Sends reset and confirmation codes                 |
+| `app_logins`     | Logs an app in through the browser                 |
 | `authentication` | Reads the session token of a request               |
 | `database`       | Opens one database connection for each request     |
 | `errors`         | Reports bad input without repeating it             |
@@ -85,6 +86,34 @@ These sessions only say which account is logged in. They are separate from the
 sessions of the [encryption library](../../encryption/docs/architecture.md),
 which also unlock a member's private key.
 
+## Logging in to an app
+
+An app on a computer or phone sends people to the website to log in, so it never
+sees their password and every second step works.
+
+```text
+ App        makes a secret verifier and its hash, the challenge
+  |
+  v
+ GET /v1/app_login          sends the browser to the website's /connect page
+  |
+  v
+ Website    the person logs in and allows the app
+  |
+  v
+ POST /v1/app_login/start   returns a code, which the page hands to the app
+  |
+  v
+ POST /v1/app_login/finish  the app sends the code and the verifier
+  |
+  v
+ Session token              the app's own, separate from the browser's
+```
+
+The code works once, within 2 minutes, and only with the verifier, which never
+leaves the app. The page decides which address opens the app, so a link cannot
+send the code anywhere else.
+
 ## Two-factor authentication
 
 An account turns it on by adding a second step:
@@ -147,7 +176,7 @@ Prepared statements are off, so pooled database URLs, such as Neon's, work.
 | What leaks    | What is affected                                     |
 | ------------- | ---------------------------------------------------- |
 | Password      | The account, unless two-factor authentication is on  |
-| Session token | The account until it ends, but not its sign-in       |
+| Session token | The account until the password changes, not sign-in  |
 | Database      | Emails, authenticator secrets and unused email codes |
 | Email inbox   | The account, unless two-factor authentication is on  |
 

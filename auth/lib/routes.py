@@ -1,10 +1,12 @@
+from urllib.parse import urlencode
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Response
+from fastapi.responses import RedirectResponse
 from psycopg import Connection
 from psycopg.rows import DictRow
 
-from mre_auth import accounts, emails, passkeys, two_factor
+from mre_auth import accounts, app_logins, emails, passkeys, two_factor
 from mre_auth.authentication import (
     SESSION_COOKIE,
     BearerToken,
@@ -13,14 +15,19 @@ from mre_auth.authentication import (
 from mre_auth.database import DatabaseConnection
 from mre_auth.schemas import (
     Account,
+    AppLogInCode,
+    AppLogInFinishRequest,
+    AppLogInStartRequest,
     ChangeEmailRequest,
     ChangePasswordRequest,
+    CodeChallenge,
     CodeLogInRequest,
     ConfirmEmailRequest,
     CreatedSession,
     ForgotPasswordRequest,
     LogInRequest,
     LogInResult,
+    Name,
     Passkey,
     PasskeyLogInFinishRequest,
     PasskeyLogInStartRequest,
@@ -35,6 +42,7 @@ from mre_auth.schemas import (
     TotpEnableRequest,
     TotpSetUp,
 )
+from mre_auth.settings import require_setting
 from mre_auth.two_factor import PendingLogin
 
 
@@ -215,6 +223,42 @@ def finish_passkey_log_in(
         is_right,
         response,
     )
+
+
+@router.get("/v1/app_login")
+def open_app_log_in(code_challenge: CodeChallenge, state: Name) -> RedirectResponse:
+    """
+    Send the browser to the website's page for logging in to an app, so that apps
+    only need to know the address of the service.
+    """
+    query = urlencode({
+        "code_challenge": code_challenge,
+        "state": state,
+    })
+    return RedirectResponse(f"{require_setting('PASSKEY_ORIGIN')}/connect?{query}")
+
+
+@router.post("/v1/app_login/start")
+def start_app_log_in(
+    request: AppLogInStartRequest,
+    account_id: LoggedInAccountId,
+    connection: DatabaseConnection,
+) -> AppLogInCode:
+    code = app_logins.start_app_login(connection, account_id, request.code_challenge)
+    return AppLogInCode(code=code)
+
+
+@router.post("/v1/app_login/finish")
+def finish_app_log_in(
+    request: AppLogInFinishRequest,
+    connection: DatabaseConnection,
+) -> CreatedSession:
+    account_id = app_logins.finish_app_login(connection, request.code, request.code_verifier)
+
+    if account_id is None:
+        raise HTTPException(401, "The login has expired. Log in again.")
+
+    return CreatedSession(session_token=accounts.create_session(connection, account_id))
 
 
 @router.post("/v1/logout", status_code=204)

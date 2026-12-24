@@ -12,6 +12,7 @@ auth/
 │   ├── two_factor.py       # second steps and recovery codes
 │   ├── passkeys.py         # passkeys
 │   ├── emails.py           # password reset and email change
+│   ├── app_logins.py       # logging in to an app from the browser
 │   ├── authentication.py   # checks session tokens
 │   ├── database.py         # connects to Postgres
 │   ├── errors.py           # error responses without private input

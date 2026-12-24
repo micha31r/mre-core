@@ -9,6 +9,7 @@ Text = Annotated[str, Field(pattern=r"^[^\x00]*$")]
 Name = Annotated[Text, Field(min_length=1)]
 Email = Annotated[str, Field(pattern=r"^[^@\s\x00]+@[^@\s\x00]+$", max_length=254)]
 NewPassword = Annotated[Text, Field(min_length=12)]
+CodeChallenge = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{43}$")]
 
 # What the browser returns from navigator.credentials, as JSON.
 PasskeyCredential = dict[str, Any]
@@ -48,6 +49,19 @@ class PasskeyLogInFinishRequest(BaseModel):
 
 class CreatedSession(BaseModel):
     session_token: str
+
+
+class AppLogInStartRequest(BaseModel):
+    code_challenge: CodeChallenge
+
+
+class AppLogInCode(BaseModel):
+    code: str
+
+
+class AppLogInFinishRequest(BaseModel):
+    code: Text
+    code_verifier: Text
 
 
 class PasswordRequest(BaseModel):

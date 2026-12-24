@@ -28,6 +28,19 @@ from `totp` and `passkey`.
 | `POST /v1/login/passkey/start`  | Nothing else        | Passkey options |
 | `POST /v1/login/passkey/finish` | `credential`        | `session_token` |
 
+### Logging in to an app
+
+| Request                     | Sends                     | Returns         |
+| --------------------------- | ------------------------- | --------------- |
+| `GET /v1/app_login`         | `code_challenge`, `state` | A redirect      |
+| `POST /v1/app_login/start`  | `code_challenge`          | `code`          |
+| `POST /v1/app_login/finish` | `code`, `code_verifier`   | `session_token` |
+
+The browser opens the first one, with its fields in the URL. It leads to
+`/connect` on the website, with the same fields. The page needs a session for
+the second one, then opens the app with the `code` and the `state`. The app
+sends the last one without a session.
+
 ### Account
 
 These need the session token. The account has the `email`, `is_admin`, whether
@@ -82,6 +95,9 @@ a new passkey also returns its `id` and `name`.
 | `email`          | Up to 254 characters, one account per address        |
 | `password`       | At least 12 characters for a new one                 |
 | `code`           | Six digits, or a recovery code to log in             |
+| `code_verifier`  | A long random text that the app keeps to itself      |
+| `code_challenge` | Its SHA-256 hash, in base64url without padding       |
+| `state`          | A random text that the app checks when it comes back |
 | `uri`            | The link that authenticator apps read from a QR code |
 | `credential`     | What `navigator.credentials` returned, as JSON       |
 | Passkey options  | What to pass to `navigator.credentials`, as JSON     |

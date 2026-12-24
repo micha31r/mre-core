@@ -1,8 +1,8 @@
-import { Button, Card, Form, Tabs } from "@heroui/react";
+import { Button, Form, Tabs } from "@heroui/react";
 import { startAuthentication } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
 import { useState } from "react";
-import type { ReactNode, SyntheticEvent } from "react";
+import type { SyntheticEvent } from "react";
 
 import { ApiError, apiRequest } from "./api";
 import {
@@ -14,6 +14,7 @@ import {
   readField,
   useFormSubmission,
 } from "./form_helpers";
+import { ScreenCard } from "./screen_card";
 
 
 type Screen =
@@ -88,26 +89,6 @@ export function AuthScreens({ onLoggedIn }: { onLoggedIn: () => Promise<void> })
   }
 
   return <LogInScreen notice={screen.notice} showScreen={setScreen} onLoggedIn={finishLogIn} />;
-}
-
-type ScreenCardProps = {
-  title: string;
-  description?: string;
-  children: ReactNode;
-};
-
-function ScreenCard({ title, description, children }: ScreenCardProps) {
-  return (
-    <div className="flex justify-center p-4">
-      <Card className="w-full max-w-md">
-        <Card.Header>
-          <Card.Title>{title}</Card.Title>
-          {description === undefined ? null : <Card.Description>{description}</Card.Description>}
-        </Card.Header>
-        <Card.Content className="flex flex-col gap-4">{children}</Card.Content>
-      </Card>
-    </div>
-  );
 }
 
 function BackToLogInButton({ showScreen }: { showScreen: ShowScreen }) {

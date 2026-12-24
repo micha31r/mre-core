@@ -65,14 +65,14 @@ missing one returns a `503` that names it.
 | `SMTP_USERNAME`      | The login for the SMTP server                       |
 | `SMTP_PASSWORD`      | The password or API key for the SMTP server         |
 | `PASSKEY_RP_ID`      | The website's domain, such as `example.com`         |
-| `PASSKEY_ORIGIN`     | The address, such as `https://example.com`          |
+| `PASSKEY_ORIGIN`     | Its address, such as `https://example.com`          |
 | `SIGN_UP`            | `open`, the default, or `closed`                    |
 
 Signing up, password resets and email changes need the email settings and
 `APP_NAME`, unless the app [sends emails another
-way](#sending-emails-another-way). Passkeys need the passkey settings, and the
-authenticator app needs `APP_NAME`. Any provider with SMTP works, such as
-Resend, Postmark or Amazon SES.
+way](#sending-emails-another-way). Passkeys need the passkey settings, logging
+in to an app needs `PASSKEY_ORIGIN`, and the authenticator app needs `APP_NAME`.
+Any provider with SMTP works, such as Resend, Postmark or Amazon SES.
 
 ## Closing sign-up
 
@@ -102,6 +102,20 @@ code, and pass the options from `/v1/passkeys/register/start` to
 
 Show recovery codes as soon as they come back, because they cannot be shown
 again.
+
+## Logging in from an app
+
+1. Make a random `code_verifier` and `state`, and the `code_challenge` from the
+   verifier.
+2. Open `/v1/app_login?code_challenge=...&state=...` on the service in the
+   browser.
+3. When the browser opens the app's address with a `code` and a `state`, check
+   that the `state` is the same.
+4. Send the `code` and the `code_verifier` to `/v1/app_login/finish`, and keep
+   the session token in the system's keychain.
+
+The website shows `AppLogin` from the [auth
+screens](../web/README.md#logging-in-to-an-app) at `/connect`.
 
 ## Writing requests
 
