@@ -14,7 +14,7 @@ from mre_auth.routes import router
 from psycopg.conninfo import make_conninfo
 
 
-AUTH_SCHEMA = files("mre_auth").joinpath("schema.sql")
+AUTH_SCHEMA = files("mre_auth.tables").joinpath("schema.sql")
 PASSWORD = "a long password"
 PASSKEY_ORIGIN = "https://example.com"
 

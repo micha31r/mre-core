@@ -39,12 +39,12 @@ app.include_router(auth_router)
 ```
 
 Create its tables before the app's own, and set `DATABASE_URL`. The library
-comes with its tables in `schema.sql`:
+comes with its tables in `database/schema.sql`:
 
 ```bash
 python -c "
 from importlib.resources import files
-print(files('mre_auth').joinpath('schema.sql').read_text())
+print(files('mre_auth.tables').joinpath('schema.sql').read_text())
 " | psql "$DATABASE_URL"
 ```
 

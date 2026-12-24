@@ -16,9 +16,9 @@ auth/
 │   ├── database.py         # connects to Postgres
 │   ├── errors.py           # error responses without private input
 │   ├── schemas.py          # what requests send and return
-│   ├── schema.sql          # creates the tables
 │   ├── settings.py         # reads environment variables
 │   └── tokens.py           # creates and hashes tokens
+├── database/schema.sql     # creates the tables
 ├── docs/
 └── tests/
 ```

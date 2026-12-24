@@ -22,18 +22,22 @@ development = [
     "pytest>=9",
 ]
 
-# The code lives in the lib folder but is imported as mre_auth.
+# The code lives in the lib folder but is imported as mre_auth. The tables in the
+# database folder ship with it as mre_auth.tables, for any app that installs it.
 [tool.setuptools]
-packages = ["mre_auth"]
-package-dir = {"mre_auth" = "lib"}
-
-# py.typed tells type checkers to use this library's type hints, and schema.sql
-# creates its tables in any app that installs it.
-[tool.setuptools.package-data]
-mre_auth = [
-    "py.typed",
-    "schema.sql",
+packages = [
+    "mre_auth",
+    "mre_auth.tables",
 ]
+package-dir = {
+    "mre_auth" = "lib",
+    "mre_auth.tables" = "database",
+}
+
+# py.typed tells type checkers to use this library's type hints.
+[tool.setuptools.package-data]
+mre_auth = ["py.typed"]
+"mre_auth.tables" = ["schema.sql"]
 
 # Strict links let editors find the imports in this folder. The cache keys let
 # uv sync in a service notice a code change.
@@ -42,5 +46,5 @@ config-settings = {editable_mode = "strict"}
 cache-keys = [
     {file = "pyproject.toml"},
     {file = "lib/**/*.py"},
-    {file = "lib/schema.sql"},
+    {file = "database/schema.sql"},
 ]
