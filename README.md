@@ -1,7 +1,5 @@
 # mre-core
 
-Shared building blocks for my projects.
-
 | Folder           | What it is                                          |
 | ---------------- | --------------------------------------------------- |
 | `encryption/`    | A Python library that encrypts data and shares keys |
