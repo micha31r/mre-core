@@ -170,6 +170,7 @@ def test_turning_off_every_method_turns_off_two_factor(client):
     account = client.send("GET", "/v1/account", session_token).json()
     expected_account = {
         "email": "jason@example.com",
+        "is_admin": False,
         "totp": False,
         "passkeys": [],
         "recovery_codes_left": 0,

@@ -121,6 +121,27 @@ connection.execute(
 )
 ```
 
+## Admins
+
+No request can make someone an admin. The developer marks an account as an admin
+directly in the database, such as in Neon's SQL editor:
+
+```sql
+UPDATE accounts SET is_admin = true WHERE email = 'you@example.com';
+```
+
+A request only for admins asks for `AdminAccountId`, which returns `403` to
+anyone else:
+
+```python
+@router.put("/v1/admin/settings")
+def save_settings(
+    account_id: AdminAccountId,
+    connection: DatabaseConnection,
+) -> None:
+    ...
+```
+
 ## Storing more about each account
 
 Keep the service's own details about an account, such as a display name, in a

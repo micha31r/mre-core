@@ -185,6 +185,7 @@ def get_account(account_id: LoggedInAccountId, connection: DatabaseConnection) -
     ]
     return Account(
         email=accounts.find_email(connection, account_id),
+        is_admin=accounts.is_admin(connection, account_id),
         totp="totp" in two_factor.list_methods(connection, account_id),
         passkeys=passkey_list,
         recovery_codes_left=two_factor.count_recovery_codes(connection, account_id),

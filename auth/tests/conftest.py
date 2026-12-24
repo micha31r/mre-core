@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
 from mre_auth import emails
-from mre_auth.authentication import LoggedInAccountId
+from mre_auth.authentication import AdminAccountId, LoggedInAccountId
 from mre_auth.errors import report_bad_input
 from mre_auth.routes import router
 from psycopg.conninfo import make_conninfo
@@ -25,6 +25,11 @@ app.include_router(router)
 
 @app.get("/account_id")
 def get_account_id(account_id: LoggedInAccountId):
+    return account_id
+
+
+@app.get("/admin_only")
+def get_admin_account_id(account_id: AdminAccountId):
     return account_id
 
 

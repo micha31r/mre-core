@@ -24,8 +24,8 @@ from `totp` and `passkey`.
 
 ### Account
 
-These need the session token. The account has the `email`, whether `totp` is
-on, its `passkeys` with their `id` and `name`, and how many
+These need the session token. The account has the `email`, `is_admin`, whether
+`totp` is on, its `passkeys` with their `id` and `name`, and how many
 `recovery_codes_left`.
 
 | Request                    | Sends                      | Returns     |
@@ -81,7 +81,7 @@ Emails are compared in any case, and recovery codes with or without dashes.
 | Status | When it is returned                                  |
 | ------ | ---------------------------------------------------- |
 | `401`  | A wrong email, password, code or second step         |
-| `403`  | The password is wrong, or the email is not confirmed |
+| `403`  | Wrong password, unconfirmed email, or not an admin   |
 | `404`  | You have no passkey with this ID                     |
 | `409`  | The email is taken, or the change is already made    |
 | `422`  | The input breaks a rule, or a passkey does not match |
@@ -99,6 +99,7 @@ Services import these from `mre_auth`.
 | --------------------- | ---------------- | ------------------------------ |
 | `router`              | `routes`         | Every request above            |
 | `LoggedInAccountId`   | `authentication` | The account's ID, or a `401`   |
+| `AdminAccountId`      | `authentication` | An admin's ID, or a `403`      |
 | `BearerToken`         | `authentication` | The token, or a `401`          |
 | `DatabaseConnection`  | `database`       | Commits if the request works   |
 | `connect_to_database` | `database`       | A connection outside a request |

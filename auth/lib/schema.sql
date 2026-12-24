@@ -9,6 +9,9 @@ CREATE TABLE accounts (
     -- log in, and signing up again with the same email replaces it.
     email_verified boolean NOT NULL DEFAULT false,
 
+    -- Set by the developer directly in the database, because no request can.
+    is_admin boolean NOT NULL DEFAULT false,
+
     -- The authenticator app's secret is saved during set up, and used once it is
     -- enabled. The last time step stops a code from working twice.
     totp_secret text,

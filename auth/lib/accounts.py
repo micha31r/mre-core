@@ -27,13 +27,14 @@ def sign_up(connection: Connection[DictRow], email: str, password: str) -> UUID 
     """
     Create an account and return its ID, or None if a confirmed account has the
     email. An unconfirmed account with the email gets the new password instead,
-    because whoever made it could not prove they own the address.
+    and stops being an admin, because whoever made it could not prove they own
+    the address.
     """
     account = connection.execute(
         """
         INSERT INTO accounts (email, password_hash)
         VALUES (%s, %s)
-        ON CONFLICT (email) DO UPDATE SET password_hash = excluded.password_hash
+        ON CONFLICT (email) DO UPDATE SET password_hash = excluded.password_hash, is_admin = false
         WHERE NOT accounts.email_verified
         RETURNING id
         """,
@@ -139,6 +140,17 @@ def find_email(connection: Connection[DictRow], account_id: UUID) -> str:
 
     email: str = account["email"]
     return email
+
+
+def is_admin(connection: Connection[DictRow], account_id: UUID) -> bool:
+    account = connection.execute(
+        "SELECT is_admin FROM accounts WHERE id = %s",
+        [account_id],
+    ).fetchone()
+    assert account is not None
+
+    admin: bool = account["is_admin"]
+    return admin
 
 
 def change_password(

@@ -108,6 +108,7 @@ class RegisteredPasskey(Passkey):
 
 class Account(BaseModel):
     email: str
+    is_admin: bool
     totp: bool
     passkeys: list[Passkey]
     recovery_codes_left: int

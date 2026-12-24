@@ -93,6 +93,12 @@ A passkey only works on the website it was made for, which the
 `PASSKEY_ORIGIN` setting names. A website that looks the same but has another
 address cannot use it.
 
+## Admins
+
+An account is an admin when its `is_admin` column is true. No request can set
+it, so only the developer can, directly in the database. Signing up again with
+an unconfirmed email clears it, along with replacing the password.
+
 ## Changing how an account signs in
 
 Every change to a password, email or second step asks for the current password.

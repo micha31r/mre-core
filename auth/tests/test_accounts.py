@@ -84,3 +84,24 @@ def test_bad_input_is_refused_without_repeating_it(client):
     response = client.sign_up("jason@example.com", "too short")
     assert response.status_code == 422
     assert "too short" not in response.text
+
+
+def test_only_accounts_marked_in_the_database_are_admins(client, database):
+    admin_token = client.log_in_as_new_account("admin@example.com")
+    user_token = client.log_in_as_new_account("jason@example.com")
+    assert client.send("GET", "/admin_only", admin_token).status_code == 403
+
+    database.execute("UPDATE accounts SET is_admin = true WHERE email = 'admin@example.com'")
+    assert client.send("GET", "/admin_only", admin_token).status_code == 200
+    assert client.send("GET", "/admin_only", user_token).status_code == 403
+    assert client.send("GET", "/v1/account", admin_token).json()["is_admin"] is True
+    assert client.send("GET", "/v1/account", user_token).json()["is_admin"] is False
+
+
+def test_signing_up_again_clears_an_unconfirmed_admin(client, database):
+    client.sign_up("admin@example.com", "someone else's password")
+    database.execute("UPDATE accounts SET is_admin = true")
+    database.execute("UPDATE email_tokens SET created_at = now() - interval '2 minutes'")
+
+    client.create_account("admin@example.com")
+    assert database.execute("SELECT is_admin FROM accounts").fetchone()[0] is False

@@ -34,3 +34,14 @@ def check_session(session_token: BearerToken, connection: DatabaseConnection) ->
 
 
 LoggedInAccountId = Annotated[UUID, Depends(check_session)]
+
+
+def check_admin(account_id: LoggedInAccountId, connection: DatabaseConnection) -> UUID:
+
+    if not accounts.is_admin(connection, account_id):
+        raise HTTPException(403, "Only an admin can do this.")
+
+    return account_id
+
+
+AdminAccountId = Annotated[UUID, Depends(check_admin)]
