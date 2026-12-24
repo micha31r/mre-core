@@ -202,6 +202,18 @@ def create_recovery_codes(connection: Connection[DictRow], account_id: UUID) -> 
     return codes
 
 
+def create_first_recovery_codes(connection: Connection[DictRow], account_id: UUID) -> list[str]:
+    """
+    Return new recovery codes if the account has none, which is the case when it
+    turns on its first second step. Return an empty list otherwise.
+    """
+
+    if count_recovery_codes(connection, account_id) > 0:
+        return []
+
+    return create_recovery_codes(connection, account_id)
+
+
 def use_recovery_code(connection: Connection[DictRow], account_id: UUID, code: str) -> bool:
     result = connection.execute(
         "DELETE FROM recovery_codes WHERE code_hash = %s AND account_id = %s",

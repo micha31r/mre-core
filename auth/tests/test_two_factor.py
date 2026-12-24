@@ -125,6 +125,15 @@ def test_a_passkey_is_a_second_step(client):
     assert start_log_in(client, "jason@example.com")["two_factor_methods"] == ["totp", "passkey"]
 
 
+def test_a_new_method_replaces_used_up_recovery_codes(client, database):
+    session_token = client.log_in_as_new_account("jason@example.com")
+    turn_on_totp(client, session_token)
+
+    database.execute("DELETE FROM recovery_codes")
+    response = register_passkey(client, session_token, SoftwarePasskey())
+    assert len(response.json()["recovery_codes"]) == 10
+
+
 def test_only_the_accounts_own_passkey_works(client):
     alice_token = client.log_in_as_new_account("alice@example.com")
     bob_token = client.log_in_as_new_account("bob@example.com")

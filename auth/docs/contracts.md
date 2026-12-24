@@ -72,7 +72,7 @@ a new passkey also returns its `id` and `name`.
 | `uri`            | The link that authenticator apps read from a QR code |
 | `credential`     | What `navigator.credentials` returned, as JSON       |
 | Passkey options  | What to pass to `navigator.credentials`, as JSON     |
-| `recovery_codes` | 10 codes, shown once, or none if two-factor was on   |
+| `recovery_codes` | 10 codes, shown once, or none if some are left       |
 
 Emails are compared in any case, and recovery codes with or without dashes.
 

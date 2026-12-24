@@ -267,15 +267,11 @@ def enable_totp(
     account_id: LoggedInAccountId,
     connection: DatabaseConnection,
 ) -> RecoveryCodes:
-    was_on = bool(two_factor.list_methods(connection, account_id))
-
     if not two_factor.enable_totp(connection, account_id, request.code):
         raise HTTPException(422, "The code is wrong. Set up the authenticator app first.")
 
-    if was_on:
-        return RecoveryCodes(recovery_codes=[])
-
-    return RecoveryCodes(recovery_codes=two_factor.create_recovery_codes(connection, account_id))
+    recovery_codes = two_factor.create_first_recovery_codes(connection, account_id)
+    return RecoveryCodes(recovery_codes=recovery_codes)
 
 
 @router.post("/v1/totp/disable", status_code=204)
@@ -306,7 +302,6 @@ def finish_passkey_registration(
     account_id: LoggedInAccountId,
     connection: DatabaseConnection,
 ) -> RegisteredPasskey:
-    was_on = bool(two_factor.list_methods(connection, account_id))
     passkey_id = passkeys.finish_registration(
         connection,
         account_id,
@@ -317,11 +312,7 @@ def finish_passkey_registration(
     if passkey_id is None:
         raise HTTPException(422, "The passkey does not match. Start the registration again.")
 
-    recovery_codes = []
-
-    if not was_on:
-        recovery_codes = two_factor.create_recovery_codes(connection, account_id)
-
+    recovery_codes = two_factor.create_first_recovery_codes(connection, account_id)
     return RegisteredPasskey(id=passkey_id, name=request.name, recovery_codes=recovery_codes)
 
 

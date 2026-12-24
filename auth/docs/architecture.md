@@ -85,6 +85,7 @@ An account turns it on by adding a second step:
 | Passkey           | A phone, laptop or security key signs a challenge |
 
 Turning on the first one returns 10 recovery codes, for when the phone is lost.
+Turning on another one returns new codes only if none are left.
 Turning off the last one turns two-factor authentication off and deletes the
 codes.
 
