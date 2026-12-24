@@ -30,3 +30,12 @@ package-dir = {"encryption_library" = "lib"}
 # The empty py.typed file tells type checkers to use this library's type hints.
 [tool.setuptools.package-data]
 encryption_library = ["py.typed"]
+
+# Strict links let editors find the imports in this folder. The cache keys let
+# uv sync in a service notice a code change.
+[tool.uv]
+config-settings = {editable_mode = "strict"}
+cache-keys = [
+    {file = "pyproject.toml"},
+    {file = "lib/**/*.py"},
+]

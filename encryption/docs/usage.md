@@ -133,8 +133,8 @@ password.
 Run these from the `encryption` folder:
 
 ```bash
-pip install -e . --group test
-pytest
+uv sync --group test
+uv run pytest
 ```
 
 `saved_data_version_1.json` stands for data that apps already have. If its test

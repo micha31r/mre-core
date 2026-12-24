@@ -64,7 +64,7 @@ def database(monkeypatch):
     with psycopg.connect(database_url, autocommit=True) as connection:
         connection.execute("DROP SCHEMA IF EXISTS shared_test CASCADE")
         connection.execute("CREATE SCHEMA shared_test")
-        connection.execute(ACCOUNTS_SCHEMA.read_text())
+        connection.execute(ACCOUNTS_SCHEMA.read_bytes())
         yield connection
         connection.execute("DROP SCHEMA shared_test CASCADE")
 

@@ -29,8 +29,10 @@ package-dir = {"shared_library" = "lib"}
 [tool.setuptools.package-data]
 shared_library = ["py.typed"]
 
-# Without this, uv sync in a service keeps the old copy after a code change.
+# Strict links let editors find the imports in this folder. The cache keys let
+# uv sync in a service notice a code change.
 [tool.uv]
+config-settings = {editable_mode = "strict"}
 cache-keys = [
     {file = "pyproject.toml"},
     {file = "lib/**/*.py"},

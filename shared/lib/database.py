@@ -1,4 +1,4 @@
-import os, psycopg
+import os
 from collections.abc import Iterator
 from typing import Annotated
 
@@ -12,7 +12,7 @@ def connect_to_database() -> Connection[DictRow]:
     Prepared statements are off, because a pooled Postgres URL can send each
     transaction to a different server connection.
     """
-    return psycopg.connect(
+    return Connection[DictRow].connect(
         os.environ["DATABASE_URL"],
         prepare_threshold=None,
         row_factory=dict_row,
