@@ -56,8 +56,8 @@ CREATE TABLE passkey_registrations (
 
 -- Six-digit codes sent by email to confirm an address or to reset a password.
 -- Each account has at most one code for each purpose, and a new one replaces it.
--- The row stays after a code is used up, so its daily count and wrong tries
--- carry over to the next code.
+-- The row stays after a code is used up, so its daily count carries over to the
+-- next code.
 CREATE TABLE email_codes (
     account_id uuid NOT NULL REFERENCES accounts ON DELETE CASCADE,
     purpose text NOT NULL CHECK (

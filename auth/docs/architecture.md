@@ -122,9 +122,12 @@ its owner out.
 | Change email    | The new address changes once confirmed  |
 
 Reset and confirmation codes are six digits, go out by email, and come back with
-the email they were sent to. Each works once, within 15 minutes, and is deleted
-after 5 wrong tries. Asking again replaces it. A sign-up or reset email goes out
-at most once a minute for each account.
+the email they were sent to. Each works once, within 15 minutes, and stops
+working after 5 wrong tries. Asking again replaces it. An account gets a code at
+most once a minute and 5 times a day for each purpose.
+
+Guesses and requests for a code lock the account's row, so ones sent at once are
+counted one at a time.
 
 Emails go out by SMTP, with a default text. A service can replace either, such
 as with an email provider's API, through `set_email_sender` and

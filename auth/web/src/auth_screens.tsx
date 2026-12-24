@@ -247,7 +247,10 @@ function ConfirmEmailScreen({ email, showScreen }: ConfirmEmailScreenProps) {
 
     resendSubmission.run(async () => {
       await apiRequest("POST", "/v1/email/resend", { email });
-      setResendNotice("We sent a new code. It can take a minute to arrive.");
+      setResendNotice(
+        "If a new code can be sent, it is on its way. " +
+          "Codes go out at most once a minute and 5 times a day.",
+      );
     });
   }
 

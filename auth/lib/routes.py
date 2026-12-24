@@ -293,7 +293,8 @@ def change_email(
         raise HTTPException(409, "This email already has an account.")
 
     if result == "too_soon":
-        raise HTTPException(429, "Wait a minute before asking for another code.")
+        message = "Codes go out at most once a minute and 5 times a day. Try again later."
+        raise HTTPException(429, message)
 
 
 @router.post("/v1/email/resend", status_code=204)

@@ -117,21 +117,18 @@ def _send_code(to_address: str, purpose: EmailPurpose, code: str) -> None:
 
 def send_verification_code(connection: Connection[DictRow], account_id: UUID, email: str) -> None:
     """
-    Email a code that confirms a new account, unless one was sent less than a
-    minute ago or the account had its codes for today.
+    Email a code that confirms a new account, within the limits of _save_new_code.
     """
-
-    if not _may_send_code(connection, account_id, "email_verification"):
-        return
-
     code = _save_new_code(connection, account_id, "email_verification", None)
-    _send_code(email, "email_verification", code)
+
+    if code is not None:
+        _send_code(email, "email_verification", code)
 
 
 def request_password_reset(connection: Connection[DictRow], email: str) -> None:
     """
     Email a reset code if the account exists, within the limits of
-    _may_send_code. Do nothing otherwise, so the response does not show which
+    _save_new_code. Do nothing otherwise, so the response does not show which
     emails have an account.
     """
     account = connection.execute(
@@ -139,11 +136,13 @@ def request_password_reset(connection: Connection[DictRow], email: str) -> None:
         [email.lower()],
     ).fetchone()
 
-    if account is None or not _may_send_code(connection, account["id"], "password_reset"):
+    if account is None:
         return
 
     code = _save_new_code(connection, account["id"], "password_reset", None)
-    _send_code(account["email"], "password_reset", code)
+
+    if code is not None:
+        _send_code(account["email"], "password_reset", code)
 
 
 def reset_password(
@@ -164,8 +163,13 @@ def reset_password(
         JOIN accounts ON accounts.id = email_codes.account_id
         WHERE accounts.email = %s AND email_codes.purpose = 'password_reset'
             AND email_codes.expires_at > now()
+            AND email_codes.failed_attempts < %s
+        FOR UPDATE OF email_codes
         """,
-        [email.lower()],
+        [
+            email.lower(),
+            MOST_FAILED_ATTEMPTS,
+        ],
     ).fetchall()
     matching_row = _use_code(connection, rows, code)
 
@@ -219,10 +223,11 @@ def request_email_change(
     if taken is not None:
         return "email_taken"
 
-    if not _may_send_code(connection, account_id, "email_change"):
+    code = _save_new_code(connection, account_id, "email_change", new_email)
+
+    if code is None:
         return "too_soon"
 
-    code = _save_new_code(connection, account_id, "email_change", new_email)
     _send_code(new_email, "email_change", code)
     return "sent"
 
@@ -240,12 +245,18 @@ def confirm_email(connection: Connection[DictRow], email: str, code: str) -> Con
         FROM email_codes
         JOIN accounts ON accounts.id = email_codes.account_id
         WHERE email_codes.expires_at > now()
+            AND email_codes.failed_attempts < %(most_failed_attempts)s
             AND (
                 (email_codes.purpose = 'email_verification' AND accounts.email = %(email)s)
                 OR (email_codes.purpose = 'email_change' AND email_codes.new_email = %(email)s)
             )
+        ORDER BY email_codes.account_id, email_codes.purpose
+        FOR UPDATE OF email_codes
         """,
-        {"email": email},
+        {
+            "email": email,
+            "most_failed_attempts": MOST_FAILED_ATTEMPTS,
+        },
     ).fetchall()
 
     matching_row = _use_code(connection, rows, code)
@@ -281,8 +292,8 @@ def confirm_email(connection: Connection[DictRow], email: str, code: str) -> Con
 def _use_code(connection: Connection[DictRow], rows: list[DictRow], code: str) -> DictRow | None:
     """
     End the code that matches and return its row, or count a wrong try for each
-    code that was checked and return None. A code stops working after its last
-    allowed try.
+    code that was checked and return None. The rows have to be locked, so that
+    guesses sent at once are counted one at a time.
 
     Counting commits at once, because the request then fails, and a failed
     request saves nothing.
@@ -293,7 +304,7 @@ def _use_code(connection: Connection[DictRow], rows: list[DictRow], code: str) -
         if hmac.compare_digest(row["code_hash"], code_hash):
             connection.execute(
                 """
-                UPDATE email_codes SET expires_at = now(), failed_attempts = 0
+                UPDATE email_codes SET expires_at = '-infinity'
                 WHERE account_id = %s AND purpose = %s
                 """,
                 [
@@ -314,17 +325,6 @@ def _use_code(connection: Connection[DictRow], rows: list[DictRow], code: str) -
                 row["purpose"],
             ],
         )
-        connection.execute(
-            """
-            UPDATE email_codes SET expires_at = now()
-            WHERE account_id = %s AND purpose = %s AND failed_attempts >= %s
-            """,
-            [
-                row["account_id"],
-                row["purpose"],
-                MOST_FAILED_ATTEMPTS,
-            ],
-        )
 
     if rows:
         connection.commit()
@@ -332,51 +332,21 @@ def _use_code(connection: Connection[DictRow], rows: list[DictRow], code: str) -
     return None
 
 
-def _may_send_code(
-    connection: Connection[DictRow],
-    account_id: UUID,
-    purpose: EmailPurpose,
-) -> bool:
-    """
-    Return False if a code for this purpose went out less than a minute ago, or
-    the account already had its codes for today. This keeps inboxes and the email
-    quota safe, and limits guessing.
-    """
-    row = connection.execute(
-        f"""
-        SELECT
-            created_at > now() - %s AS sent_recently,
-            sent_on = {TODAY} AND codes_sent_today >= %s AS had_all_today
-        FROM email_codes
-        WHERE account_id = %s AND purpose = %s
-        """,
-        [
-            TIME_BETWEEN_EMAILS,
-            MOST_CODES_PER_DAY,
-            account_id,
-            purpose,
-        ],
-    ).fetchone()
-
-    if row is None:
-        return True
-
-    return not row["sent_recently"] and not row["had_all_today"]
-
-
 def _save_new_code(
     connection: Connection[DictRow],
     account_id: UUID,
     purpose: EmailPurpose,
     new_email: str | None,
-) -> str:
+) -> str | None:
     """
     Save a new six-digit code for the purpose, replacing any earlier one, and
-    return it.
+    return it. Change nothing and return None if a code went out less than a minute
+    ago, or the account had its codes for today. One statement does both, so
+    requests sent at once cannot all get a code.
     """
     code = f"{secrets.randbelow(1_000_000):06d}"
 
-    connection.execute(
+    row = connection.execute(
         f"""
         INSERT INTO email_codes (
             account_id, purpose, code_hash, new_email, codes_sent_today, sent_on, expires_at
@@ -393,6 +363,9 @@ def _save_new_code(
             sent_on = {TODAY},
             created_at = now(),
             expires_at = excluded.expires_at
+        WHERE email_codes.created_at <= now() - %s
+            AND (email_codes.sent_on IS DISTINCT FROM {TODAY} OR email_codes.codes_sent_today < %s)
+        RETURNING account_id
         """,
         [
             account_id,
@@ -400,6 +373,12 @@ def _save_new_code(
             hash_token(code),
             new_email,
             CODE_LIFETIME,
+            TIME_BETWEEN_EMAILS,
+            MOST_CODES_PER_DAY,
         ],
-    )
+    ).fetchone()
+
+    if row is None:
+        return None
+
     return code

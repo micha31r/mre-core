@@ -76,6 +76,21 @@ def start_pending_login(connection: Connection[DictRow], account_id: UUID) -> st
 
 
 def find_pending_login(connection: Connection[DictRow], token: str) -> PendingLogin | None:
+    """
+    Return the login, and lock its account until the request ends, so that second
+    steps sent at once are checked and counted one at a time.
+    """
+    connection.execute(
+        """
+        SELECT
+        FROM accounts
+        WHERE id = (SELECT account_id FROM pending_logins WHERE token_hash = %s)
+        FOR NO KEY UPDATE
+        """,
+        [hash_token(token)],
+    )
+
+    # Reads the login after the wait for the lock, during which it may have ended.
     row = connection.execute(
         """
         SELECT account_id, passkey_challenge

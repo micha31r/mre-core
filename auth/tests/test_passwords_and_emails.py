@@ -160,7 +160,7 @@ def test_codes_are_six_digits_and_need_the_right_email(client, sent_emails):
     assert client.send("POST", "/v1/email/confirm", json=right_email).status_code == 204
 
 
-def test_a_code_is_deleted_after_five_wrong_tries(client, sent_emails):
+def test_a_code_stops_working_after_five_wrong_tries(client, sent_emails):
     client.sign_up("jason@example.com")
     code = read_code(sent_emails)
     wrong_code = f"{(int(code) + 1) % 1_000_000:06d}"
