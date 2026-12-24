@@ -7,7 +7,8 @@
 | `telemetry/`     | A service that collects events from apps            |
 | `transcription/` | A service that turns recordings into clean text     |
 
-Each folder has its own README and docs.
+Each folder has its own README and docs. The `web/` folders inside `auth`,
+`telemetry` and `transcription` hold React apps and their shared login screens.
 
 ## Installing the dependencies
 
