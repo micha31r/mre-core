@@ -1,0 +1,113 @@
+from typing import Annotated, Any
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+
+# Postgres cannot store a null character in text.
+Text = Annotated[str, Field(pattern=r"^[^\x00]*$")]
+Name = Annotated[Text, Field(min_length=1)]
+Email = Annotated[str, Field(pattern=r"^[^@\s\x00]+@[^@\s\x00]+$", max_length=254)]
+NewPassword = Annotated[Text, Field(min_length=12)]
+
+# What the browser returns from navigator.credentials, as JSON.
+PasskeyCredential = dict[str, Any]
+PasskeyOptions = dict[str, Any]
+
+
+class SignUpRequest(BaseModel):
+    email: Email
+    password: NewPassword
+
+
+class LogInRequest(BaseModel):
+    email: Text
+    password: Text
+
+
+class LogInResult(BaseModel):
+    # One of the two tokens is set: a session token, or a token for the second step.
+    session_token: str | None
+    two_factor_token: str | None
+    two_factor_methods: list[str]
+
+
+class CodeLogInRequest(BaseModel):
+    two_factor_token: Text
+    code: Text
+
+
+class PasskeyLogInStartRequest(BaseModel):
+    two_factor_token: Text
+
+
+class PasskeyLogInFinishRequest(BaseModel):
+    two_factor_token: Text
+    credential: PasskeyCredential
+
+
+class CreatedSession(BaseModel):
+    session_token: str
+
+
+class PasswordRequest(BaseModel):
+    password: Text
+
+
+class ChangePasswordRequest(BaseModel):
+    password: Text
+    new_password: NewPassword
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: Text
+
+
+class ResetPasswordRequest(BaseModel):
+    token: Text
+    new_password: NewPassword
+
+
+class ChangeEmailRequest(BaseModel):
+    password: Text
+    new_email: Email
+
+
+class ConfirmEmailRequest(BaseModel):
+    token: Text
+
+
+class TotpSetUp(BaseModel):
+    # Authenticator apps read this link from a QR code.
+    uri: str
+
+
+class TotpEnableRequest(BaseModel):
+    code: Text
+
+
+class RecoveryCodes(BaseModel):
+    # Shown only once. Empty when two-factor authentication was already on.
+    recovery_codes: list[str]
+
+
+class PasskeyRegisterFinishRequest(BaseModel):
+    name: Name
+    credential: PasskeyCredential
+
+
+class Passkey(BaseModel):
+    id: UUID
+    name: str
+
+
+class RegisteredPasskey(Passkey):
+    # Shown only once. Empty when two-factor authentication was already on.
+    recovery_codes: list[str]
+
+
+class Account(BaseModel):
+    email: str
+    totp: bool
+    passkeys: list[Passkey]
+    recovery_codes_left: int

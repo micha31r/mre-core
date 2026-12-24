@@ -1,0 +1,64 @@
+CREATE TABLE accounts (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    -- Always lowercase, so one address cannot sign up twice.
+    email text NOT NULL UNIQUE,
+    password_hash text NOT NULL,
+
+    -- False until the code sent to the email is used. Until then the account cannot
+    -- log in, and signing up again with the same email replaces it.
+    email_verified boolean NOT NULL DEFAULT false,
+
+    -- The authenticator app's secret is saved during set up, and used once it is
+    -- enabled. The last time step stops a code from working twice.
+    totp_secret text,
+    totp_enabled boolean NOT NULL DEFAULT false,
+    totp_last_time_step bigint
+);
+
+CREATE TABLE sessions (
+    token_hash bytea PRIMARY KEY,
+    account_id uuid NOT NULL REFERENCES accounts ON DELETE CASCADE,
+    expires_at timestamptz NOT NULL
+);
+
+-- A login whose password was right and whose second step is still to come.
+CREATE TABLE pending_logins (
+    token_hash bytea PRIMARY KEY,
+    account_id uuid NOT NULL REFERENCES accounts ON DELETE CASCADE,
+    passkey_challenge bytea,
+    failed_attempts integer NOT NULL DEFAULT 0,
+    expires_at timestamptz NOT NULL
+);
+
+CREATE TABLE recovery_codes (
+    code_hash bytea PRIMARY KEY,
+    account_id uuid NOT NULL REFERENCES accounts ON DELETE CASCADE
+);
+
+CREATE TABLE passkeys (
+    id uuid PRIMARY KEY,
+    account_id uuid NOT NULL REFERENCES accounts ON DELETE CASCADE,
+    name text NOT NULL,
+    credential_id bytea NOT NULL UNIQUE,
+    public_key bytea NOT NULL,
+    sign_count bigint NOT NULL
+);
+
+CREATE TABLE passkey_registrations (
+    account_id uuid PRIMARY KEY REFERENCES accounts ON DELETE CASCADE,
+    challenge bytea NOT NULL,
+    expires_at timestamptz NOT NULL
+);
+
+-- Codes sent by email to confirm an address or to reset a password.
+CREATE TABLE email_tokens (
+    token_hash bytea PRIMARY KEY,
+    account_id uuid NOT NULL REFERENCES accounts ON DELETE CASCADE,
+    purpose text NOT NULL CHECK (
+        purpose IN ('email_verification', 'email_change', 'password_reset')
+    ),
+    new_email text,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    expires_at timestamptz NOT NULL
+);

@@ -1,0 +1,27 @@
+# Auth library
+
+Sign up, log in, two-factor authentication and the database connection, for
+every service. Services import it as `auth_library`.
+
+```text
+auth/
+├── lib/
+│   ├── routes.py           # every account request
+│   ├── accounts.py         # accounts, passwords and sessions
+│   ├── two_factor.py       # second steps and recovery codes
+│   ├── passkeys.py         # passkeys
+│   ├── emails.py           # password reset and email change
+│   ├── authentication.py   # checks session tokens
+│   ├── database.py         # connects to Postgres
+│   ├── errors.py           # error responses without private input
+│   ├── schemas.py          # what requests send and return
+│   ├── settings.py         # reads environment variables
+│   └── tokens.py           # creates and hashes tokens
+├── database/schema.sql
+├── docs/
+└── tests/
+```
+
+- [Usage](docs/usage.md): adding it to a service, settings and changing it
+- [Architecture](docs/architecture.md): how it works
+- [Contracts](docs/contracts.md): every request, field and error

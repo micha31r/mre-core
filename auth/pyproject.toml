@@ -3,15 +3,17 @@ requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "shared-library"
+name = "auth-library"
 version = "0.1.0"
-description = "Accounts, sessions and database connections for every service."
+description = "Accounts, sign-in and database connections for every service."
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.121",
     "psycopg[binary]>=3.2",
     "pydantic>=2.12",
     "PyNaCl>=1.6.2",
+    "pyotp>=2.9",
+    "webauthn>=2.5",
 ]
 
 [dependency-groups]
@@ -20,14 +22,14 @@ development = [
     "pytest>=9",
 ]
 
-# The code lives in the lib folder but is imported as shared_library.
+# The code lives in the lib folder but is imported as auth_library.
 [tool.setuptools]
-packages = ["shared_library"]
-package-dir = {"shared_library" = "lib"}
+packages = ["auth_library"]
+package-dir = {"auth_library" = "lib"}
 
 # The empty py.typed file tells type checkers to use this library's type hints.
 [tool.setuptools.package-data]
-shared_library = ["py.typed"]
+auth_library = ["py.typed"]
 
 # Strict links let editors find the imports in this folder. The cache keys let
 # uv sync in a service notice a code change.

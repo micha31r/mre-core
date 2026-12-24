@@ -4,8 +4,8 @@ from uuid import UUID
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from shared_library import accounts
-from shared_library.database import DatabaseConnection
+from auth_library import accounts
+from auth_library.database import DatabaseConnection
 
 
 BearerCredentials = Annotated[
