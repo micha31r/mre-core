@@ -13,7 +13,8 @@ def test_a_forgotten_password_can_be_reset(client, sent_emails):
     assert sent_emails[-1][0] == "jason@example.com"
 
     body = {
-        "token": read_code(sent_emails),
+        "email": "jason@example.com",
+        "code": read_code(sent_emails),
         "new_password": NEW_PASSWORD,
     }
     assert client.send("POST", "/v1/password/reset", json=body).status_code == 204
@@ -40,7 +41,8 @@ def test_a_reset_also_confirms_the_email(client, sent_emails):
     client.send("POST", "/v1/password/forgot", json={"email": "jason@example.com"})
 
     body = {
-        "token": read_code(sent_emails),
+        "email": "jason@example.com",
+        "code": read_code(sent_emails),
         "new_password": NEW_PASSWORD,
     }
     client.send("POST", "/v1/password/reset", json=body)
@@ -88,7 +90,10 @@ def test_a_new_email_is_confirmed_before_it_is_used(client, sent_emails):
     assert sent_emails[-1][0] == "jason@example.net"
     assert client.log_in("jason@example.com").status_code == 200
 
-    confirmation = {"token": read_code(sent_emails)}
+    confirmation = {
+        "email": "jason@example.net",
+        "code": read_code(sent_emails),
+    }
     assert client.send("POST", "/v1/email/confirm", json=confirmation).status_code == 204
     assert client.log_in("jason@example.com").status_code == 401
     assert client.log_in("jason@example.net").status_code == 200
@@ -98,7 +103,10 @@ def test_an_email_code_is_only_for_its_purpose(client, sent_emails):
     client.sign_up("jason@example.com")
     client.send("POST", "/v1/password/forgot", json={"email": "jason@example.com"})
 
-    confirmation = {"token": read_code(sent_emails)}
+    confirmation = {
+        "email": "jason@example.com",
+        "code": read_code(sent_emails),
+    }
     assert client.send("POST", "/v1/email/confirm", json=confirmation).status_code == 401
 
 
@@ -131,3 +139,53 @@ def test_smtp_errors_become_email_not_sent_errors(monkeypatch):
 
     with pytest.raises(emails.EmailNotSentError):
         emails.send_email_with_smtp("jason@example.com", "Subject", "Text")
+
+
+def test_codes_are_six_digits_and_need_the_right_email(client, sent_emails):
+    client.sign_up("jason@example.com")
+    client.sign_up("alice@example.com")
+    code = read_code(sent_emails)
+    assert len(code) == 6 and code.isdigit()
+
+    wrong_email = {
+        "email": "jason@example.com",
+        "code": code,
+    }
+    assert client.send("POST", "/v1/email/confirm", json=wrong_email).status_code == 401
+
+    right_email = {
+        "email": "alice@example.com",
+        "code": code,
+    }
+    assert client.send("POST", "/v1/email/confirm", json=right_email).status_code == 204
+
+
+def test_a_code_is_deleted_after_five_wrong_tries(client, sent_emails):
+    client.sign_up("jason@example.com")
+    code = read_code(sent_emails)
+    wrong_code = f"{(int(code) + 1) % 1_000_000:06d}"
+
+    for _ in range(5):
+        guess = {
+            "email": "jason@example.com",
+            "code": wrong_code,
+        }
+        assert client.send("POST", "/v1/email/confirm", json=guess).status_code == 401
+
+    right_code = {
+        "email": "jason@example.com",
+        "code": code,
+    }
+    assert client.send("POST", "/v1/email/confirm", json=right_code).status_code == 401
+
+
+def test_an_expired_code_is_refused(client, sent_emails, database):
+    client.sign_up("jason@example.com")
+    database.execute("UPDATE email_codes SET expires_at = now()")
+
+    confirmation = {
+        "email": "jason@example.com",
+        "code": read_code(sent_emails),
+    }
+    assert client.send("POST", "/v1/email/confirm", json=confirmation).status_code == 401
+

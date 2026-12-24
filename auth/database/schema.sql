@@ -54,14 +54,17 @@ CREATE TABLE passkey_registrations (
     expires_at timestamptz NOT NULL
 );
 
--- Codes sent by email to confirm an address or to reset a password.
-CREATE TABLE email_tokens (
-    token_hash bytea PRIMARY KEY,
+-- Six-digit codes sent by email to confirm an address or to reset a password.
+-- Each account has at most one code for each purpose, and a new one replaces it.
+CREATE TABLE email_codes (
     account_id uuid NOT NULL REFERENCES accounts ON DELETE CASCADE,
     purpose text NOT NULL CHECK (
         purpose IN ('email_verification', 'email_change', 'password_reset')
     ),
+    code_hash bytea NOT NULL,
     new_email text,
+    failed_attempts integer NOT NULL DEFAULT 0,
     created_at timestamptz NOT NULL DEFAULT now(),
-    expires_at timestamptz NOT NULL
+    expires_at timestamptz NOT NULL,
+    PRIMARY KEY (account_id, purpose)
 );

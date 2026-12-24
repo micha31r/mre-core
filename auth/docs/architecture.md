@@ -111,8 +111,10 @@ its owner out.
 | Reset password  | Every session ends, two-factor stays on |
 | Change email    | The new address changes once confirmed  |
 
-Reset and confirmation codes go out by email and work once, within an hour. A
-sign-up or reset email goes out at most once a minute for each account.
+Reset and confirmation codes are six digits, go out by email, and come back with
+the email they were sent to. Each works once, within 15 minutes, and is deleted
+after 5 wrong tries. Asking again replaces it. A sign-up or reset email goes out
+at most once a minute for each account.
 
 Emails go out by SMTP, with a default text. A service can replace either, such
 as with an email provider's API, through `set_email_sender` and
@@ -129,12 +131,12 @@ Prepared statements are off, so pooled database URLs, such as Neon's, work.
 
 ## If something leaks
 
-| What leaks    | What is affected                                    |
-| ------------- | --------------------------------------------------- |
-| Password      | The account, unless two-factor authentication is on |
-| Session token | The account until it ends, but not its sign-in      |
-| Database      | Emails and authenticator secrets, not passwords     |
-| Email inbox   | The account, unless two-factor authentication is on |
+| What leaks    | What is affected                                     |
+| ------------- | ---------------------------------------------------- |
+| Password      | The account, unless two-factor authentication is on  |
+| Session token | The account until it ends, but not its sign-in       |
+| Database      | Emails, authenticator secrets and unused email codes |
+| Email inbox   | The account, unless two-factor authentication is on  |
 
 Authenticator secrets are saved as they are, because the service has to read
 them to check codes. A stolen database alone is still not enough to log in,

@@ -64,7 +64,8 @@ class ForgotPasswordRequest(BaseModel):
 
 
 class ResetPasswordRequest(BaseModel):
-    token: Text
+    email: Text
+    code: Text
     new_password: NewPassword
 
 
@@ -74,7 +75,8 @@ class ChangeEmailRequest(BaseModel):
 
 
 class ConfirmEmailRequest(BaseModel):
-    token: Text
+    email: Text
+    code: Text
 
 
 class TotpSetUp(BaseModel):

@@ -1,4 +1,4 @@
-import smtplib
+import hmac, secrets, smtplib
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
@@ -11,15 +11,18 @@ from psycopg.rows import DictRow
 
 from mre_auth.accounts import hash_password
 from mre_auth.settings import require_setting
-from mre_auth.tokens import create_token, hash_token
+from mre_auth.tokens import hash_token
 
 
-EMAIL_TOKEN_LIFETIME = timedelta(hours=1)
+CODE_LIFETIME = timedelta(minutes=15)
+
+# A six-digit code can be guessed, so it is deleted after a few wrong tries.
+MOST_FAILED_ATTEMPTS = 5
 
 # Stops the service from being used to flood an inbox.
 TIME_BETWEEN_EMAILS = timedelta(minutes=1)
 
-ConfirmResult = Literal["confirmed", "wrong_token", "email_taken"]
+ConfirmResult = Literal["confirmed", "wrong_code", "email_taken"]
 EmailPurpose = Literal["email_verification", "email_change", "password_reset"]
 
 
@@ -73,7 +76,7 @@ def write_default_email(purpose: EmailPurpose, code: str) -> Email:
         request = "reset your password"
         ignore_unless = "If you did not ask for this"
 
-    instruction = f"Use this code to {request} within an hour:"
+    instruction = f"Use this code to {request} within 15 minutes:"
     warning = f"{ignore_unless}, ignore this email."
     text = f"{instruction}\n\n{code}\n\n{warning}"
     return Email(subject=subject, text=text)
@@ -114,8 +117,8 @@ def send_verification_code(connection: Connection[DictRow], account_id: UUID, em
     if _was_sent_recently(connection, account_id, "email_verification"):
         return
 
-    token = _create_email_token(connection, account_id, "email_verification", None)
-    _send_code(email, "email_verification", token)
+    code = _save_new_code(connection, account_id, "email_verification", None)
+    _send_code(email, "email_verification", code)
 
 
 def request_password_reset(connection: Connection[DictRow], email: str) -> None:
@@ -131,37 +134,47 @@ def request_password_reset(connection: Connection[DictRow], email: str) -> None:
     if account is None or _was_sent_recently(connection, account["id"], "password_reset"):
         return
 
-    token = _create_email_token(connection, account["id"], "password_reset", None)
-    _send_code(account["email"], "password_reset", token)
+    code = _save_new_code(connection, account["id"], "password_reset", None)
+    _send_code(account["email"], "password_reset", code)
 
 
-def reset_password(connection: Connection[DictRow], token: str, new_password: str) -> bool:
+def reset_password(
+    connection: Connection[DictRow],
+    email: str,
+    code: str,
+    new_password: str,
+) -> bool:
     """
     Set a new password and end every session, or return False if the code is wrong
     or has expired. The code also confirms the email, and two-factor
     authentication stays on.
     """
-    row = connection.execute(
+    rows = connection.execute(
         """
-        DELETE FROM email_tokens
-        WHERE token_hash = %s AND purpose = 'password_reset' AND expires_at > now()
-        RETURNING account_id
+        SELECT email_codes.account_id, email_codes.purpose, email_codes.code_hash
+        FROM email_codes
+        JOIN accounts ON accounts.id = email_codes.account_id
+        WHERE accounts.email = %s AND email_codes.purpose = 'password_reset'
+            AND email_codes.expires_at > now()
         """,
-        [hash_token(token)],
-    ).fetchone()
+        [email.lower()],
+    ).fetchall()
+    matching_row = _use_code(connection, rows, code)
 
-    if row is None:
+    if matching_row is None:
         return False
+
+    account_id = matching_row["account_id"]
 
     connection.execute(
         "UPDATE accounts SET password_hash = %s, email_verified = true WHERE id = %s",
         [
             hash_password(new_password),
-            row["account_id"],
+            account_id,
         ],
     )
-    connection.execute("DELETE FROM sessions WHERE account_id = %s", [row["account_id"]])
-    connection.execute("DELETE FROM pending_logins WHERE account_id = %s", [row["account_id"]])
+    connection.execute("DELETE FROM sessions WHERE account_id = %s", [account_id])
+    connection.execute("DELETE FROM pending_logins WHERE account_id = %s", [account_id])
     return True
 
 
@@ -184,49 +197,110 @@ def request_email_change(
     if taken is not None:
         return False
 
-    token = _create_email_token(connection, account_id, "email_change", new_email)
-    _send_code(new_email, "email_change", token)
+    code = _save_new_code(connection, account_id, "email_change", new_email)
+    _send_code(new_email, "email_change", code)
     return True
 
 
-def confirm_email(connection: Connection[DictRow], token: str) -> ConfirmResult:
+def confirm_email(connection: Connection[DictRow], email: str, code: str) -> ConfirmResult:
     """
-    Confirm the email of a new account, or switch an account to its new email.
+    Confirm the email of a new account, or switch an account to the new email that
+    the code was sent to.
     """
-    row = connection.execute(
+    email = email.lower()
+
+    rows = connection.execute(
         """
-        DELETE FROM email_tokens
-        WHERE token_hash = %s
-            AND purpose IN ('email_verification', 'email_change')
-            AND expires_at > now()
-        RETURNING account_id, purpose, new_email
+        SELECT email_codes.account_id, email_codes.purpose, email_codes.code_hash
+        FROM email_codes
+        JOIN accounts ON accounts.id = email_codes.account_id
+        WHERE email_codes.expires_at > now()
+            AND (
+                (email_codes.purpose = 'email_verification' AND accounts.email = %(email)s)
+                OR (email_codes.purpose = 'email_change' AND email_codes.new_email = %(email)s)
+            )
         """,
-        [hash_token(token)],
-    ).fetchone()
+        {"email": email},
+    ).fetchall()
 
-    if row is None:
-        return "wrong_token"
+    matching_row = _use_code(connection, rows, code)
 
-    if row["purpose"] == "email_verification":
+    if matching_row is None:
+        return "wrong_code"
+
+    if matching_row["purpose"] == "email_verification":
         connection.execute(
             "UPDATE accounts SET email_verified = true WHERE id = %s",
-            [row["account_id"]],
+            [matching_row["account_id"]],
         )
         return "confirmed"
 
     result = connection.execute(
         """
-        UPDATE accounts SET email = %(new_email)s
+        UPDATE accounts SET email = %(email)s
         WHERE id = %(account_id)s
-            AND NOT EXISTS (SELECT FROM accounts WHERE email = %(new_email)s)
+            AND NOT EXISTS (SELECT FROM accounts WHERE email = %(email)s)
         """,
-        row,
+        {
+            "email": email,
+            "account_id": matching_row["account_id"],
+        },
     )
 
     if result.rowcount == 0:
         return "email_taken"
 
     return "confirmed"
+
+
+def _use_code(connection: Connection[DictRow], rows: list[DictRow], code: str) -> DictRow | None:
+    """
+    Delete the code that matches and return its row, or count a wrong try for each
+    code that was checked and return None. A code goes after its last allowed try.
+
+    Counting commits at once, because the request then fails, and a failed
+    request saves nothing.
+    """
+    code_hash = hash_token(code)
+
+    for row in rows:
+        if hmac.compare_digest(row["code_hash"], code_hash):
+            connection.execute(
+                "DELETE FROM email_codes WHERE account_id = %s AND purpose = %s",
+                [
+                    row["account_id"],
+                    row["purpose"],
+                ],
+            )
+            return row
+
+    for row in rows:
+        connection.execute(
+            """
+            UPDATE email_codes SET failed_attempts = failed_attempts + 1
+            WHERE account_id = %s AND purpose = %s
+            """,
+            [
+                row["account_id"],
+                row["purpose"],
+            ],
+        )
+        connection.execute(
+            """
+            DELETE FROM email_codes
+            WHERE account_id = %s AND purpose = %s AND failed_attempts >= %s
+            """,
+            [
+                row["account_id"],
+                row["purpose"],
+                MOST_FAILED_ATTEMPTS,
+            ],
+        )
+
+    if rows:
+        connection.commit()
+
+    return None
 
 
 def _was_sent_recently(
@@ -237,7 +311,7 @@ def _was_sent_recently(
     row = connection.execute(
         """
         SELECT
-        FROM email_tokens
+        FROM email_codes
         WHERE account_id = %s AND purpose = %s AND created_at > now() - %s
         """,
         [
@@ -249,25 +323,35 @@ def _was_sent_recently(
     return row is not None
 
 
-def _create_email_token(
+def _save_new_code(
     connection: Connection[DictRow],
     account_id: UUID,
     purpose: EmailPurpose,
     new_email: str | None,
 ) -> str:
-    token = create_token()
+    """
+    Save a new six-digit code for the purpose, replacing any earlier one, and
+    return it.
+    """
+    code = f"{secrets.randbelow(1_000_000):06d}"
 
     connection.execute(
         """
-        INSERT INTO email_tokens (token_hash, account_id, purpose, new_email, expires_at)
+        INSERT INTO email_codes (account_id, purpose, code_hash, new_email, expires_at)
         VALUES (%s, %s, %s, %s, now() + %s)
+        ON CONFLICT (account_id, purpose) DO UPDATE SET
+            code_hash = excluded.code_hash,
+            new_email = excluded.new_email,
+            failed_attempts = 0,
+            created_at = now(),
+            expires_at = excluded.expires_at
         """,
         [
-            hash_token(token),
             account_id,
             purpose,
+            hash_token(code),
             new_email,
-            EMAIL_TOKEN_LIFETIME,
+            CODE_LIFETIME,
         ],
     )
-    return token
+    return code

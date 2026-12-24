@@ -62,7 +62,10 @@ class AuthClient:
 
     def create_account(self, email, password=PASSWORD):
         assert self.sign_up(email, password).status_code == 204
-        confirmation = {"token": read_code(self.sent_emails)}
+        confirmation = {
+            "email": email,
+            "code": read_code(self.sent_emails),
+        }
         assert self.send("POST", "/v1/email/confirm", json=confirmation).status_code == 204
 
     def log_in_as_new_account(self, email):

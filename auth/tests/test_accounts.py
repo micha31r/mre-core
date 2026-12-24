@@ -37,7 +37,10 @@ def test_an_account_logs_in_once_its_email_is_confirmed(client, sent_emails):
     assert sent_emails[-1][0] == "jason@example.com"
     assert client.log_in("jason@example.com").status_code == 403
 
-    confirmation = {"token": read_code(sent_emails)}
+    confirmation = {
+        "email": "jason@example.com",
+        "code": read_code(sent_emails),
+    }
     assert client.send("POST", "/v1/email/confirm", json=confirmation).status_code == 204
     assert client.send("POST", "/v1/email/confirm", json=confirmation).status_code == 401
     assert client.log_in("jason@example.com").status_code == 200
@@ -47,7 +50,7 @@ def test_the_owner_of_an_email_can_take_back_an_unconfirmed_account(client, data
     client.sign_up("jason@example.com", "someone else's password")
 
     # A minute later, the owner signs up with the same email.
-    database.execute("UPDATE email_tokens SET created_at = now() - interval '2 minutes'")
+    database.execute("UPDATE email_codes SET created_at = now() - interval '2 minutes'")
     client.create_account("jason@example.com")
 
     assert client.log_in("jason@example.com").status_code == 200
@@ -101,7 +104,7 @@ def test_only_accounts_marked_in_the_database_are_admins(client, database):
 def test_signing_up_again_clears_an_unconfirmed_admin(client, database):
     client.sign_up("admin@example.com", "someone else's password")
     database.execute("UPDATE accounts SET is_admin = true")
-    database.execute("UPDATE email_tokens SET created_at = now() - interval '2 minutes'")
+    database.execute("UPDATE email_codes SET created_at = now() - interval '2 minutes'")
 
     client.create_account("admin@example.com")
     assert database.execute("SELECT is_admin FROM accounts").fetchone()[0] is False

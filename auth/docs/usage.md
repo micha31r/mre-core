@@ -74,7 +74,8 @@ Resend, Postmark or Amazon SES.
 ## Building the login screens
 
 The service only has an API, so the app shows the screens. After signing up,
-ask for the code from the email and send it to `/v1/email/confirm`. Then:
+ask for the six-digit code from the email, and send it to `/v1/email/confirm`
+with the email. Then:
 
 1. Send the email and password to `/v1/login`.
 2. If a `two_factor_token` comes back, ask for the second step from

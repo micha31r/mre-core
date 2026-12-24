@@ -213,7 +213,12 @@ def forgot_password(request: ForgotPasswordRequest, connection: DatabaseConnecti
 
 @router.post("/v1/password/reset", status_code=204)
 def reset_password(request: ResetPasswordRequest, connection: DatabaseConnection) -> None:
-    if not emails.reset_password(connection, request.token, request.new_password):
+    if not emails.reset_password(
+        connection,
+        request.email,
+        request.code,
+        request.new_password,
+    ):
         raise HTTPException(401, "The code is wrong or has expired.")
 
 
@@ -236,9 +241,9 @@ def change_email(
 
 @router.post("/v1/email/confirm", status_code=204)
 def confirm_email(request: ConfirmEmailRequest, connection: DatabaseConnection) -> None:
-    result = emails.confirm_email(connection, request.token)
+    result = emails.confirm_email(connection, request.email, request.code)
 
-    if result == "wrong_token":
+    if result == "wrong_code":
         raise HTTPException(401, "The code is wrong or has expired.")
 
     if result == "email_taken":

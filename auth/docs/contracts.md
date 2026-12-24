@@ -39,13 +39,14 @@ These need the session token. The account has the `email`, `is_admin`, whether
 
 These need no session, because the code proves who is asking. Signing up sends
 a code that `/v1/email/confirm` takes, and so does `/v1/email/change`. An
-account logs in once its email is confirmed.
+account logs in once its email is confirmed. For a new email, send the new
+address, the one the code went to.
 
-| Request                    | Sends                   | Returns |
-| -------------------------- | ----------------------- | ------- |
-| `POST /v1/password/forgot` | `email`                 | Nothing |
-| `POST /v1/password/reset`  | `token`, `new_password` | Nothing |
-| `POST /v1/email/confirm`   | `token`                 | Nothing |
+| Request                    | Sends                           | Returns |
+| -------------------------- | ------------------------------- | ------- |
+| `POST /v1/password/forgot` | `email`                         | Nothing |
+| `POST /v1/password/reset`  | `email`, `code`, `new_password` | Nothing |
+| `POST /v1/email/confirm`   | `email`, `code`                 | Nothing |
 
 ### Second steps
 
@@ -68,7 +69,7 @@ a new passkey also returns its `id` and `name`.
 | ---------------- | ---------------------------------------------------- |
 | `email`          | Up to 254 characters, one account per address        |
 | `password`       | At least 12 characters for a new one                 |
-| `code`           | Six digits, or a recovery code                       |
+| `code`           | Six digits, or a recovery code to log in             |
 | `uri`            | The link that authenticator apps read from a QR code |
 | `credential`     | What `navigator.credentials` returned, as JSON       |
 | Passkey options  | What to pass to `navigator.credentials`, as JSON     |
