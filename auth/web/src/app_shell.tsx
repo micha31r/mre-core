@@ -1,6 +1,8 @@
 import { ArrowRightFromSquare, Gear, LayoutSideContentLeft } from "@gravity-ui/icons";
 import { Avatar, Button, Dropdown, Label, Tooltip, Typography, toast } from "@heroui/react";
+import { createContext, useContext, useLayoutEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { AccountSettings } from "./account_settings";
 import { useAuth } from "./auth_context";
@@ -11,6 +13,9 @@ import { useStoredValue } from "./stored_value";
 
 
 const SETTINGS_ID = "settings";
+
+// The bar above the open section, and null in a section that is closed.
+const TopBarContext = createContext<HTMLElement | null>(null);
 
 export type AppSection = {
   id: string;
@@ -34,7 +39,7 @@ type AppShellProps = {
   // The app's own part of the settings page.
   settings?: ReactNode;
 
-  // A notice above every section.
+  // A notice above the whole page.
   banner?: ReactNode;
 };
 
@@ -45,8 +50,17 @@ type AppShellProps = {
 export function AppShell({ sections, settings, banner }: AppShellProps) {
   const { appName } = useAuth();
   const [collapsed, setCollapsed] = useStoredValue("sidebar_collapsed");
-  const [openId] = usePageHash().split("/");
+  const [topBar, setTopBar] = useState<HTMLElement | null>(null);
+  const pageHash = usePageHash();
+  const [openId] = pageHash.split("/");
   const isCollapsed = collapsed !== null;
+
+  // The sections share what scrolls, the column on a wide screen and the page on a
+  // phone, so each would open where the last one was.
+  useLayoutEffect(() => {
+    topBar?.parentElement?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+  }, [topBar, pageHash]);
 
   const settingsSection: AppSection = {
     id: SETTINGS_ID,
@@ -69,54 +83,60 @@ export function AppShell({ sections, settings, banner }: AppShellProps) {
   }
 
   return (
-    <div className="flex min-h-dvh">
-      <aside
-        className={`z-10 flex shrink-0 border-separator bg-background p-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:justify-around max-md:border-t md:sticky md:top-0 md:h-dvh md:flex-col md:gap-4 md:border-e ${isCollapsed ? "" : "md:w-56"}`}
-      >
-        <div className="flex h-10 items-center justify-between max-md:hidden">
-          {isCollapsed ? null : (
-            <div className="flex items-center gap-2 ps-2">
-              <Logo className="size-5" />
-              <span className="font-semibold">{appName}</span>
-            </div>
-          )}
-          <Button
-            isIconOnly
-            variant="ghost"
-            aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            onPress={() => setCollapsed(isCollapsed ? null : "yes")}
-          >
-            <LayoutSideContentLeft />
-          </Button>
-        </div>
-        <nav aria-label="Sections" className="flex grow gap-1 max-md:justify-around md:flex-col">
-          {sections.filter((section) => !section.isAtBottom).map(renderSectionButton)}
-          <div className="grow max-md:hidden" />
-          {sections.filter((section) => section.isAtBottom).map(renderSectionButton)}
-        </nav>
-        <AccountMenu isCollapsed={isCollapsed} />
-      </aside>
-      <div className="flex min-w-0 grow flex-col max-md:pb-14">
-        {banner}
-        <main className="flex grow flex-col px-4 pt-4 pb-8 md:px-8 md:pt-2.5">
-          {allSections.map((section) => {
-            const isOpen = section === openSection;
-
-            if (!isOpen && section.staysMounted !== true) {
-              return null;
-            }
-
-            return (
-              <div
-                key={section.id}
-                className="mx-auto flex w-full max-w-2xl grow flex-col"
-                hidden={!isOpen}
-              >
-                {section.content}
+    <div className="flex min-h-dvh flex-col md:h-dvh">
+      {banner}
+      <div className="flex min-h-0 grow">
+        <aside
+          className={`z-10 flex shrink-0 border-separator bg-background p-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:justify-around max-md:border-t md:flex-col md:gap-4 md:border-e ${isCollapsed ? "" : "md:w-56"}`}
+        >
+          <div className="flex h-10 items-center justify-between max-md:hidden">
+            {isCollapsed ? null : (
+              <div className="flex items-center gap-2 ps-2">
+                <Logo className="size-5" />
+                <span className="font-semibold">{appName}</span>
               </div>
-            );
-          })}
-        </main>
+            )}
+            <Button
+              isIconOnly
+              variant="ghost"
+              aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              onPress={() => setCollapsed(isCollapsed ? null : "yes")}
+            >
+              <LayoutSideContentLeft />
+            </Button>
+          </div>
+          <nav aria-label="Sections" className="flex grow gap-1 max-md:justify-around md:flex-col">
+            {sections.filter((section) => !section.isAtBottom).map(renderSectionButton)}
+            <div className="grow max-md:hidden" />
+            {sections.filter((section) => section.isAtBottom).map(renderSectionButton)}
+          </nav>
+          <AccountMenu isCollapsed={isCollapsed} />
+        </aside>
+        <div className="flex min-w-0 grow flex-col max-md:pb-14 md:overflow-y-auto">
+          <header
+            ref={setTopBar}
+            className="sticky top-0 z-10 box-content flex h-14 shrink-0 items-center justify-between gap-3 border-b border-separator bg-background px-4"
+          />
+          <main className="flex grow flex-col px-4 pt-6 pb-8 md:px-8">
+            {allSections.map((section) => {
+              const isOpen = section === openSection;
+
+              if (!isOpen && section.staysMounted !== true) {
+                return null;
+              }
+
+              return (
+                <div
+                  key={section.id}
+                  className="mx-auto flex w-full max-w-2xl grow flex-col"
+                  hidden={!isOpen}
+                >
+                  <TopBarContext value={isOpen ? topBar : null}>{section.content}</TopBarContext>
+                </div>
+              );
+            })}
+          </main>
+        </div>
       </div>
     </div>
   );
@@ -201,25 +221,43 @@ type PageHeaderProps = {
   title: string;
   description?: string;
 
+  // The way back to the page above this one.
+  parent?: ReactNode;
+
   // The page's main buttons.
   children?: ReactNode;
 };
 
-export function PageHeader({ title, description, children }: PageHeaderProps) {
-  // The title is as high as a button, and level with the logo in the sidebar.
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-4">
-      <div className="flex flex-col">
-        <Typography type="h1" className="flex min-h-9 items-center text-xl">
+/**
+ * Puts the page's title and buttons into the top bar. The description stays in the page.
+ */
+export function PageHeader({ title, description, parent, children }: PageHeaderProps) {
+  const topBar = useContext(TopBarContext);
+
+  if (topBar === null) {
+    return null;
+  }
+
+  const bar = (
+    <>
+      <div className="flex min-w-0 items-center gap-2">
+        {parent}
+        <Typography type="h1" className="truncate text-base font-medium">
           {title}
         </Typography>
-        {description === undefined ? null : (
-          <Typography type="body-sm" color="muted" className="text-pretty">
-            {description}
-          </Typography>
-        )}
       </div>
-      {children}
-    </div>
+      <div className="flex shrink-0 items-center gap-2">{children}</div>
+    </>
+  );
+
+  return (
+    <>
+      {createPortal(bar, topBar)}
+      {description === undefined ? null : (
+        <Typography type="body-sm" color="muted" className="text-pretty">
+          {description}
+        </Typography>
+      )}
+    </>
   );
 }

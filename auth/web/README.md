@@ -23,6 +23,11 @@ TypeScript source with no build step, so the app's bundler compiles it.
 | `useStoredValue`  | A setting that this browser remembers                   |
 | `usePageHash`     | What is open, from the `#` in the page's address        |
 | `openPageHash`    | Opens a section, or something inside it                 |
+| `HomeLayout`      | The page for visitors, with a `HomeFeature` per example |
+| `HomeList`        | Rows in a `HomeFeature`                                 |
+| `TypedText`       | Text in a `HomeFeature` that is typed out               |
+| `HomeDemoFrame`   | The demo in it, with a tab for each scene               |
+| `HomeWindow`      | A window of an app in the demo                          |
 | `AppLogin`        | Asks whether an app may use the account                 |
 | `FormDialog`      | A button, and the form that it opens in a dialog        |
 | `apiRequest`      | A same-origin JSON or `FormData` request to the backend |
@@ -63,9 +68,8 @@ it `onLogOut` to delete what the app keeps in the browser for the person.
 
 `AppShell` keeps the open section in the page's address, such as `/#notes`. A
 section can add what is open inside it, such as `/#notes/42`. Give `AppShell`
-`settings` for the app's own settings, and `banner` for a notice above every
-section. Give `RequireAuth` a `home` page to show visitors before the login
-screen.
+`settings` for the app's own settings, and `banner` for a notice above the whole
+page. Give `RequireAuth` a `home` page to show visitors before the login screen.
 
 ## Logging in to an app
 

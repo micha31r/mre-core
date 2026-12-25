@@ -35,6 +35,22 @@
   --background: light-dark(oklch(0.97 0 0), oklch(0.225 0 0));
 }
 
+@keyframes home-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Waits while the HomeFeature around it is not seen yet. */
+@utility home-appear {
+  animation: home-appear 200ms backwards;
+  animation-play-state: var(--home-play, running);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 /* HeroUI's own highlight is almost the colour of the skeleton. */
 .skeleton--shimmer::after {
   --tw-gradient-via: color-mix(in oklab, var(--foreground) 11%, transparent);
