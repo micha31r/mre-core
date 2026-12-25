@@ -1,8 +1,18 @@
-import { Alert, Description, FieldError, Input, Label, TextField } from "@heroui/react";
+import {
+  Alert,
+  Button,
+  Description,
+  FieldError,
+  Form,
+  Input,
+  Label,
+  TextField,
+} from "@heroui/react";
 import { useState } from "react";
+import type { ReactNode, SyntheticEvent } from "react";
 
 
-export function useFormSubmission() {
+export function useAction() {
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -23,6 +33,7 @@ export function useFormSubmission() {
     isPending,
     error,
     run,
+    clearError: () => setError(null),
   };
 }
 
@@ -69,6 +80,55 @@ export function SuccessAlert({ message }: { message: string | null }) {
         <Alert.Title>{message}</Alert.Title>
       </Alert.Content>
     </Alert>
+  );
+}
+
+type SubmitFormProps = {
+  submitLabel: string;
+  submitVariant?: "primary" | "secondary" | "danger";
+  onSubmit: (fields: FormData) => Promise<void>;
+  onCancel?: () => void;
+  children: ReactNode;
+};
+
+/**
+ * Shows the error when onSubmit fails, and empties the fields when it succeeds.
+ */
+export function SubmitForm({
+  submitLabel,
+  submitVariant = "primary",
+  onSubmit,
+  onCancel,
+  children,
+}: SubmitFormProps) {
+  const submission = useAction();
+
+  function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+
+    submission.run(async () => {
+      await onSubmit(fields);
+      form.reset();
+    });
+  }
+
+  return (
+    <Form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+      {children}
+      <ErrorAlert error={submission.error} />
+      <div className="flex gap-2">
+        <Button type="submit" variant={submitVariant} isPending={submission.isPending}>
+          {submitLabel}
+        </Button>
+        {onCancel === undefined ? null : (
+          <Button variant="ghost" onPress={onCancel}>
+            Cancel
+          </Button>
+        )}
+      </div>
+    </Form>
   );
 }
 
@@ -119,11 +179,11 @@ export function CurrentPasswordField() {
   );
 }
 
-export function NewPasswordField() {
+export function NewPasswordField({ label = "New password" }: { label?: string }) {
   return (
     <FormTextField
       name="new_password"
-      label="New password"
+      label={label}
       type="password"
       autoComplete="new-password"
       minLength={12}

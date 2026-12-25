@@ -1,9 +1,9 @@
-import { Button, Card, Form, Modal } from "@heroui/react";
+import { Button, Card, Modal } from "@heroui/react";
 import { startRegistration } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialCreationOptionsJSON } from "@simplewebauthn/browser";
 import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
-import type { ReactNode, SyntheticEvent } from "react";
+import type { ReactNode } from "react";
 
 import { apiRequest } from "./api";
 import type { Account, Passkey } from "./api";
@@ -14,9 +14,10 @@ import {
   ErrorAlert,
   FormTextField,
   NewPasswordField,
+  SubmitForm,
   SuccessAlert,
   readField,
-  useFormSubmission,
+  useAction,
 } from "./form_helpers";
 
 
@@ -30,8 +31,6 @@ type SectionProps = {
 type RecoveryCodesResult = {
   recovery_codes: string[];
 };
-
-type RegisteredPasskey = Passkey & RecoveryCodesResult;
 
 export function AccountSettings() {
   const { account } = useAuth();
@@ -74,16 +73,16 @@ function SettingsCard({ title, description, children }: SettingsCardProps) {
 
 function AccountSection({ account }: { account: Account }) {
   const { logOut } = useAuth();
-  const submission = useFormSubmission();
+  const loggingOut = useAction();
 
   return (
     <SettingsCard title="Account" description={`You are logged in as ${account.email}.`}>
-      <ErrorAlert error={submission.error} />
+      <ErrorAlert error={loggingOut.error} />
       <div>
         <Button
           variant="secondary"
-          isPending={submission.isPending}
-          onPress={() => submission.run(logOut)}
+          isPending={loggingOut.isPending}
+          onPress={() => loggingOut.run(logOut)}
         >
           Log out
         </Button>
@@ -93,156 +92,101 @@ function AccountSection({ account }: { account: Account }) {
 }
 
 function PasswordSection() {
-  const submission = useFormSubmission();
   const [notice, setNotice] = useState<string | null>(null);
 
-  function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const fields = new FormData(form);
-    const password = readField(fields, "password");
-    const newPassword = readField(fields, "new_password");
+  async function changePassword(fields: FormData) {
     setNotice(null);
-
-    submission.run(async () => {
-      await apiRequest("POST", "/v1/password/change", {
-        password,
-        new_password: newPassword,
-      });
-      form.reset();
-      setNotice("Your password is changed.");
+    await apiRequest("POST", "/v1/password/change", {
+      password: readField(fields, "password"),
+      new_password: readField(fields, "new_password"),
     });
+    setNotice("Your password is changed.");
   }
 
   return (
     <SettingsCard title="Password" description="Change the password you log in with.">
-      <Form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+      <SubmitForm submitLabel="Change password" onSubmit={changePassword}>
         <CurrentPasswordField />
         <NewPasswordField />
-        <ErrorAlert error={submission.error} />
         <SuccessAlert message={notice} />
-        <div>
-          <Button type="submit" isPending={submission.isPending}>
-            Change password
-          </Button>
-        </div>
-      </Form>
+      </SubmitForm>
     </SettingsCard>
   );
 }
 
 function EmailSection() {
   const { refreshAccount } = useAuth();
-  const submission = useFormSubmission();
   const [newEmail, setNewEmail] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  function requestEmailChange(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    const password = readField(fields, "password");
+  async function requestEmailChange(fields: FormData) {
     const requestedEmail = readField(fields, "new_email");
     setNotice(null);
-
-    submission.run(async () => {
-      await apiRequest("POST", "/v1/email/change", {
-        password,
-        new_email: requestedEmail,
-      });
-      setNewEmail(requestedEmail);
+    await apiRequest("POST", "/v1/email/change", {
+      password: readField(fields, "password"),
+      new_email: requestedEmail,
     });
+    setNewEmail(requestedEmail);
   }
 
-  function confirmNewEmail(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    const code = readField(fields, "code");
-
-    submission.run(async () => {
-      await apiRequest("POST", "/v1/email/confirm", {
-        email: newEmail,
-        code,
-      });
-      await refreshAccount();
-      setNewEmail(null);
-      setNotice("Your email is changed.");
+  async function confirmNewEmail(fields: FormData) {
+    await apiRequest("POST", "/v1/email/confirm", {
+      email: newEmail,
+      code: readField(fields, "code"),
     });
+    await refreshAccount();
+    setNewEmail(null);
+    setNotice("Your email is changed.");
   }
 
   if (newEmail !== null) {
     return (
       <SettingsCard title="Email" description={`We sent a six-digit code to ${newEmail}.`}>
-        <Form className="flex flex-col gap-4" onSubmit={confirmNewEmail}>
+        <SubmitForm
+          key="confirm"
+          submitLabel="Confirm email"
+          onSubmit={confirmNewEmail}
+          onCancel={() => setNewEmail(null)}
+        >
           <EmailCodeField />
-          <ErrorAlert error={submission.error} />
-          <div className="flex gap-2">
-            <Button type="submit" isPending={submission.isPending}>
-              Confirm email
-            </Button>
-            <Button variant="ghost" onPress={() => setNewEmail(null)}>
-              Cancel
-            </Button>
-          </div>
-        </Form>
+        </SubmitForm>
       </SettingsCard>
     );
   }
 
   return (
     <SettingsCard title="Email" description="Change the email you log in with.">
-      <Form className="flex flex-col gap-4" onSubmit={requestEmailChange}>
+      <SubmitForm key="request" submitLabel="Send code" onSubmit={requestEmailChange}>
         <CurrentPasswordField />
         <FormTextField name="new_email" label="New email" type="email" autoComplete="email" />
-        <ErrorAlert error={submission.error} />
         <SuccessAlert message={notice} />
-        <div>
-          <Button type="submit" isPending={submission.isPending}>
-            Send code
-          </Button>
-        </div>
-      </Form>
+      </SubmitForm>
     </SettingsCard>
   );
 }
 
 function AuthenticatorAppSection({ account, showRecoveryCodes }: SectionProps) {
   const { refreshAccount } = useAuth();
-  const submission = useFormSubmission();
   const [setupUri, setSetupUri] = useState<string | null>(null);
 
-  function turnOff(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
+  async function turnOff(fields: FormData) {
     const password = readField(fields, "password");
-
-    submission.run(async () => {
-      await apiRequest("POST", "/v1/totp/disable", { password });
-      await refreshAccount();
-    });
+    await apiRequest("POST", "/v1/totp/disable", { password });
+    await refreshAccount();
   }
 
-  function setUp(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
+  async function setUp(fields: FormData) {
     const password = readField(fields, "password");
-
-    submission.run(async () => {
-      const result = await apiRequest<{ uri: string }>("POST", "/v1/totp/setup", { password });
-      setSetupUri(result.uri);
-    });
+    const result = await apiRequest<{ uri: string }>("POST", "/v1/totp/setup", { password });
+    setSetupUri(result.uri);
   }
 
-  function turnOn(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
+  async function turnOn(fields: FormData) {
     const code = readField(fields, "code");
-
-    submission.run(async () => {
-      const result = await apiRequest<RecoveryCodesResult>("POST", "/v1/totp/enable", { code });
-      showRecoveryCodes(result.recovery_codes);
-      await refreshAccount();
-      setSetupUri(null);
-    });
+    const result = await apiRequest<RecoveryCodesResult>("POST", "/v1/totp/enable", { code });
+    showRecoveryCodes(result.recovery_codes);
+    await refreshAccount();
+    setSetupUri(null);
   }
 
   if (account.totp) {
@@ -251,15 +195,9 @@ function AuthenticatorAppSection({ account, showRecoveryCodes }: SectionProps) {
         title="Authenticator app"
         description="On. You log in with a code from your authenticator app."
       >
-        <Form className="flex flex-col gap-4" onSubmit={turnOff}>
+        <SubmitForm submitLabel="Turn off" submitVariant="danger" onSubmit={turnOff}>
           <CurrentPasswordField />
-          <ErrorAlert error={submission.error} />
-          <div>
-            <Button type="submit" variant="danger" isPending={submission.isPending}>
-              Turn off
-            </Button>
-          </div>
-        </Form>
+        </SubmitForm>
       </SettingsCard>
     );
   }
@@ -272,23 +210,14 @@ function AuthenticatorAppSection({ account, showRecoveryCodes }: SectionProps) {
       >
         <QRCodeSVG value={setupUri} />
         <code className="break-all">{setupUri}</code>
-        <Form className="flex flex-col gap-4" onSubmit={turnOn}>
+        <SubmitForm submitLabel="Turn on" onSubmit={turnOn} onCancel={() => setSetupUri(null)}>
           <FormTextField
             name="code"
             label="Code from your authenticator app"
             autoComplete="one-time-code"
             inputMode="numeric"
           />
-          <ErrorAlert error={submission.error} />
-          <div className="flex gap-2">
-            <Button type="submit" isPending={submission.isPending}>
-              Turn on
-            </Button>
-            <Button variant="ghost" onPress={() => setSetupUri(null)}>
-              Cancel
-            </Button>
-          </div>
-        </Form>
+        </SubmitForm>
       </SettingsCard>
     );
   }
@@ -298,69 +227,41 @@ function AuthenticatorAppSection({ account, showRecoveryCodes }: SectionProps) {
       title="Authenticator app"
       description="Off. Turn it on to also ask for a code from an app when you log in."
     >
-      <Form className="flex flex-col gap-4" onSubmit={setUp}>
+      <SubmitForm submitLabel="Set up" onSubmit={setUp}>
         <CurrentPasswordField />
-        <ErrorAlert error={submission.error} />
-        <div>
-          <Button type="submit" isPending={submission.isPending}>
-            Set up
-          </Button>
-        </div>
-      </Form>
+      </SubmitForm>
     </SettingsCard>
   );
 }
 
 function PasskeysSection({ account, showRecoveryCodes }: SectionProps) {
   const { refreshAccount } = useAuth();
-  const addSubmission = useFormSubmission();
-  const removeSubmission = useFormSubmission();
   const [passkeyToRemove, setPasskeyToRemove] = useState<Passkey | null>(null);
 
-  function addPasskey(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const fields = new FormData(form);
-    const name = readField(fields, "name");
-    const password = readField(fields, "password");
-
-    addSubmission.run(async () => {
-      const optionsJSON = await apiRequest<PublicKeyCredentialCreationOptionsJSON>(
-        "POST",
-        "/v1/passkeys/register/start",
-        { password },
-      );
-      const credential = await startRegistration({ optionsJSON });
-      const registeredPasskey = await apiRequest<RegisteredPasskey>(
-        "POST",
-        "/v1/passkeys/register/finish",
-        {
-          name,
-          credential,
-        },
-      );
-      showRecoveryCodes(registeredPasskey.recovery_codes);
-      form.reset();
-      await refreshAccount();
-    });
+  async function addPasskey(fields: FormData) {
+    const optionsJSON = await apiRequest<PublicKeyCredentialCreationOptionsJSON>(
+      "POST",
+      "/v1/passkeys/register/start",
+      { password: readField(fields, "password") },
+    );
+    const credential = await startRegistration({ optionsJSON });
+    const result = await apiRequest<RecoveryCodesResult>(
+      "POST",
+      "/v1/passkeys/register/finish",
+      {
+        name: readField(fields, "name"),
+        credential,
+      },
+    );
+    showRecoveryCodes(result.recovery_codes);
+    await refreshAccount();
   }
 
-  function removePasskey(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (passkeyToRemove === null) {
-      return;
-    }
-
-    const fields = new FormData(event.currentTarget);
+  async function removePasskey(passkey: Passkey, fields: FormData) {
     const password = readField(fields, "password");
-    const passkeyPath = `/v1/passkeys/${passkeyToRemove.id}`;
-
-    removeSubmission.run(async () => {
-      await apiRequest("DELETE", passkeyPath, { password });
-      await refreshAccount();
-      setPasskeyToRemove(null);
-    });
+    await apiRequest("DELETE", `/v1/passkeys/${passkey.id}`, { password });
+    await refreshAccount();
+    setPasskeyToRemove(null);
   }
 
   let description = "You have no passkeys. Add one to also ask for it when you log in.";
@@ -380,55 +281,40 @@ function PasskeysSection({ account, showRecoveryCodes }: SectionProps) {
         </div>
       ))}
       {passkeyToRemove === null ? null : (
-        <Form className="flex flex-col gap-4" onSubmit={removePasskey}>
+        <SubmitForm
+          key={passkeyToRemove.id}
+          submitLabel="Remove passkey"
+          submitVariant="danger"
+          onSubmit={(fields) => removePasskey(passkeyToRemove, fields)}
+          onCancel={() => setPasskeyToRemove(null)}
+        >
           <p>Remove the passkey {passkeyToRemove.name}?</p>
           <CurrentPasswordField />
-          <ErrorAlert error={removeSubmission.error} />
-          <div className="flex gap-2">
-            <Button type="submit" variant="danger" isPending={removeSubmission.isPending}>
-              Remove passkey
-            </Button>
-            <Button variant="ghost" onPress={() => setPasskeyToRemove(null)}>
-              Cancel
-            </Button>
-          </div>
-        </Form>
+        </SubmitForm>
       )}
-      <Form className="flex flex-col gap-4" onSubmit={addPasskey}>
+      <SubmitForm submitLabel="Add passkey" onSubmit={addPasskey}>
         <FormTextField
           name="name"
           label="Passkey name"
           description="Such as the device or password manager it is saved in."
         />
         <CurrentPasswordField />
-        <ErrorAlert error={addSubmission.error} />
-        <div>
-          <Button type="submit" isPending={addSubmission.isPending}>
-            Add passkey
-          </Button>
-        </div>
-      </Form>
+      </SubmitForm>
     </SettingsCard>
   );
 }
 
 function RecoveryCodesSection({ account, showRecoveryCodes }: SectionProps) {
   const { refreshAccount } = useAuth();
-  const submission = useFormSubmission();
   const hasSecondStep = account.totp || account.passkeys.length > 0;
 
-  function makeNewCodes(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
+  async function makeNewCodes(fields: FormData) {
     const password = readField(fields, "password");
-
-    submission.run(async () => {
-      const result = await apiRequest<RecoveryCodesResult>("POST", "/v1/recovery_codes", {
-        password,
-      });
-      showRecoveryCodes(result.recovery_codes);
-      await refreshAccount();
+    const result = await apiRequest<RecoveryCodesResult>("POST", "/v1/recovery_codes", {
+      password,
     });
+    showRecoveryCodes(result.recovery_codes);
+    await refreshAccount();
   }
 
   if (!hasSecondStep) {
@@ -445,15 +331,13 @@ function RecoveryCodesSection({ account, showRecoveryCodes }: SectionProps) {
       title="Recovery codes"
       description={`You have ${account.recovery_codes_left} recovery codes left.`}
     >
-      <Form className="flex flex-col gap-4" onSubmit={makeNewCodes}>
+      <SubmitForm
+        submitLabel="Make new codes"
+        submitVariant="secondary"
+        onSubmit={makeNewCodes}
+      >
         <CurrentPasswordField />
-        <ErrorAlert error={submission.error} />
-        <div>
-          <Button type="submit" variant="secondary" isPending={submission.isPending}>
-            Make new codes
-          </Button>
-        </div>
-      </Form>
+      </SubmitForm>
     </SettingsCard>
   );
 }

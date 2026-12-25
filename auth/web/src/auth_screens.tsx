@@ -1,18 +1,19 @@
-import { Button, Form, Tabs } from "@heroui/react";
+import { Button, Tabs } from "@heroui/react";
 import { startAuthentication } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
 import { useState } from "react";
-import type { SyntheticEvent } from "react";
 
 import { ApiError, apiRequest } from "./api";
+import { useAuth } from "./auth_context";
 import {
   EmailCodeField,
   ErrorAlert,
   FormTextField,
   NewPasswordField,
+  SubmitForm,
   SuccessAlert,
   readField,
-  useFormSubmission,
+  useAction,
 } from "./form_helpers";
 import { ScreenCard } from "./screen_card";
 
@@ -42,23 +43,17 @@ const logInScreen: Screen = {
   notice: null,
 };
 
-export function AuthScreens({ onLoggedIn }: { onLoggedIn: () => Promise<void> }) {
+export function AuthScreens() {
+  const { refreshAccount } = useAuth();
   const [screen, setScreen] = useState<Screen>(logInScreen);
 
-  // Check that the login cookie works, so a browser that drops it, such as Safari
-  // on http://localhost, shows a message instead of the log in screen again.
+  // A browser can drop the login cookie, such as Safari on http://localhost.
   async function finishLogIn() {
-    try {
-      await apiRequest("GET", "/v1/account");
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        throw new Error(cookieNotKeptMessage);
-      }
+    const account = await refreshAccount();
 
-      throw error;
+    if (account === null) {
+      throw new Error(cookieNotKeptMessage);
     }
-
-    await onLoggedIn();
   }
 
   if (screen.name === "sign_up") {
@@ -106,41 +101,40 @@ type LogInScreenProps = {
 };
 
 function LogInScreen({ notice, showScreen, onLoggedIn }: LogInScreenProps) {
-  const submission = useFormSubmission();
-  const [submittedEmail, setSubmittedEmail] = useState("");
-  const logInError = submission.error;
-  const isEmailUnconfirmed = logInError instanceof ApiError && logInError.status === 403;
-
-  function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
+  async function logIn(fields: FormData) {
     const email = readField(fields, "email");
     const password = readField(fields, "password");
-    setSubmittedEmail(email);
+    let result: LogInResult;
 
-    submission.run(async () => {
-      const result = await apiRequest<LogInResult>("POST", "/v1/login", {
-        email,
-        password,
-      });
+    try {
+      result = await apiRequest<LogInResult>("POST", "/v1/login", { email, password });
+    } catch (error) {
+      const isEmailUnconfirmed = error instanceof ApiError && error.status === 403;
 
-      if (result.two_factor_token !== null) {
-        showScreen({
-          name: "second_step",
-          twoFactorToken: result.two_factor_token,
-          methods: result.two_factor_methods,
-        });
-        return;
+      if (!isEmailUnconfirmed) {
+        throw error;
       }
 
-      await onLoggedIn();
-    });
+      showScreen({ name: "confirm_email", email });
+      return;
+    }
+
+    if (result.two_factor_token !== null) {
+      showScreen({
+        name: "second_step",
+        twoFactorToken: result.two_factor_token,
+        methods: result.two_factor_methods,
+      });
+      return;
+    }
+
+    await onLoggedIn();
   }
 
   return (
     <ScreenCard title="Log in">
       <SuccessAlert message={notice} />
-      <Form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+      <SubmitForm submitLabel="Log in" onSubmit={logIn}>
         <FormTextField name="email" label="Email" type="email" autoComplete="email" />
         <FormTextField
           name="password"
@@ -148,19 +142,7 @@ function LogInScreen({ notice, showScreen, onLoggedIn }: LogInScreenProps) {
           type="password"
           autoComplete="current-password"
         />
-        <ErrorAlert error={submission.error} />
-        {isEmailUnconfirmed ? (
-          <Button
-            variant="secondary"
-            onPress={() => showScreen({ name: "confirm_email", email: submittedEmail })}
-          >
-            Enter the code from the email
-          </Button>
-        ) : null}
-        <Button type="submit" isPending={submission.isPending}>
-          Log in
-        </Button>
-      </Form>
+      </SubmitForm>
       <div className="flex flex-wrap gap-2">
         <Button variant="ghost" onPress={() => showScreen({ name: "sign_up" })}>
           Create an account
@@ -174,40 +156,19 @@ function LogInScreen({ notice, showScreen, onLoggedIn }: LogInScreenProps) {
 }
 
 function SignUpScreen({ showScreen }: { showScreen: ShowScreen }) {
-  const submission = useFormSubmission();
-
-  function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
+  async function signUp(fields: FormData) {
     const email = readField(fields, "email");
-    const password = readField(fields, "password");
-
-    submission.run(async () => {
-      await apiRequest("POST", "/v1/signup", {
-        email,
-        password,
-      });
-      showScreen({ name: "confirm_email", email });
-    });
+    const password = readField(fields, "new_password");
+    await apiRequest("POST", "/v1/signup", { email, password });
+    showScreen({ name: "confirm_email", email });
   }
 
   return (
     <ScreenCard title="Create an account">
-      <Form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+      <SubmitForm submitLabel="Create account" onSubmit={signUp}>
         <FormTextField name="email" label="Email" type="email" autoComplete="email" />
-        <FormTextField
-          name="password"
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          minLength={12}
-          description="At least 12 characters."
-        />
-        <ErrorAlert error={submission.error} />
-        <Button type="submit" isPending={submission.isPending}>
-          Create account
-        </Button>
-      </Form>
+        <NewPasswordField label="Password" />
+      </SubmitForm>
       <BackToLogInButton showScreen={showScreen} />
     </ScreenCard>
   );
@@ -219,14 +180,13 @@ type ConfirmEmailScreenProps = {
 };
 
 function ConfirmEmailScreen({ email, showScreen }: ConfirmEmailScreenProps) {
-  const submission = useFormSubmission();
-  const resendSubmission = useFormSubmission();
+  const resending = useAction();
   const [resendNotice, setResendNotice] = useState<string | null>(null);
 
   function sendNewCode() {
     setResendNotice(null);
 
-    resendSubmission.run(async () => {
+    resending.run(async () => {
       await apiRequest("POST", "/v1/email/resend", { email });
       setResendNotice(
         "If a new code can be sent, it is on its way. " +
@@ -235,33 +195,21 @@ function ConfirmEmailScreen({ email, showScreen }: ConfirmEmailScreenProps) {
     });
   }
 
-  function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
+  async function confirmEmail(fields: FormData) {
     const code = readField(fields, "code");
-
-    submission.run(async () => {
-      await apiRequest("POST", "/v1/email/confirm", {
-        email,
-        code,
-      });
-      showScreen({ name: "log_in", notice: "Your email is confirmed. Log in to continue." });
-    });
+    await apiRequest("POST", "/v1/email/confirm", { email, code });
+    showScreen({ name: "log_in", notice: "Your email is confirmed. Log in to continue." });
   }
 
   return (
     <ScreenCard title="Confirm your email" description={`We sent a six-digit code to ${email}.`}>
-      <Form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+      <SubmitForm submitLabel="Confirm email" onSubmit={confirmEmail}>
         <EmailCodeField />
-        <ErrorAlert error={submission.error} />
-        <Button type="submit" isPending={submission.isPending}>
-          Confirm email
-        </Button>
-      </Form>
-      <ErrorAlert error={resendSubmission.error} />
+      </SubmitForm>
+      <ErrorAlert error={resending.error} />
       <SuccessAlert message={resendNotice} />
       <div className="flex flex-wrap gap-2">
-        <Button variant="ghost" isPending={resendSubmission.isPending} onPress={sendNewCode}>
+        <Button variant="ghost" isPending={resending.isPending} onPress={sendNewCode}>
           Send a new code
         </Button>
         <BackToLogInButton showScreen={showScreen} />
@@ -344,10 +292,10 @@ type PasskeyLogInProps = {
 };
 
 function PasskeyLogIn({ twoFactorToken, onLoggedIn }: PasskeyLogInProps) {
-  const submission = useFormSubmission();
+  const loggingIn = useAction();
 
   function logInWithPasskey() {
-    submission.run(async () => {
+    loggingIn.run(async () => {
       const optionsJSON = await apiRequest<PublicKeyCredentialRequestOptionsJSON>(
         "POST",
         "/v1/login/passkey/start",
@@ -364,8 +312,8 @@ function PasskeyLogIn({ twoFactorToken, onLoggedIn }: PasskeyLogInProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <ErrorAlert error={submission.error} />
-      <Button isPending={submission.isPending} onPress={logInWithPasskey}>
+      <ErrorAlert error={loggingIn.error} />
+      <Button isPending={loggingIn.isPending} onPress={logInWithPasskey}>
         Use your passkey
       </Button>
     </div>
@@ -380,45 +328,26 @@ type CodeLogInProps = {
 };
 
 function CodeLogIn({ path, label, twoFactorToken, onLoggedIn }: CodeLogInProps) {
-  const submission = useFormSubmission();
-
-  function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    const code = readField(fields, "code");
-
-    submission.run(async () => {
-      await apiRequest("POST", path, {
-        two_factor_token: twoFactorToken,
-        code,
-      });
-      await onLoggedIn();
+  async function logInWithCode(fields: FormData) {
+    await apiRequest("POST", path, {
+      two_factor_token: twoFactorToken,
+      code: readField(fields, "code"),
     });
+    await onLoggedIn();
   }
 
   return (
-    <Form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+    <SubmitForm submitLabel="Log in" onSubmit={logInWithCode}>
       <FormTextField name="code" label={label} autoComplete="one-time-code" />
-      <ErrorAlert error={submission.error} />
-      <Button type="submit" isPending={submission.isPending}>
-        Log in
-      </Button>
-    </Form>
+    </SubmitForm>
   );
 }
 
 function ForgotPasswordScreen({ showScreen }: { showScreen: ShowScreen }) {
-  const submission = useFormSubmission();
-
-  function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
+  async function sendCode(fields: FormData) {
     const email = readField(fields, "email");
-
-    submission.run(async () => {
-      await apiRequest("POST", "/v1/password/forgot", { email });
-      showScreen({ name: "reset_password", email });
-    });
+    await apiRequest("POST", "/v1/password/forgot", { email });
+    showScreen({ name: "reset_password", email });
   }
 
   return (
@@ -426,13 +355,9 @@ function ForgotPasswordScreen({ showScreen }: { showScreen: ShowScreen }) {
       title="Reset your password"
       description="We will email you a six-digit code to set a new password."
     >
-      <Form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+      <SubmitForm submitLabel="Send code" onSubmit={sendCode}>
         <FormTextField name="email" label="Email" type="email" autoComplete="email" />
-        <ErrorAlert error={submission.error} />
-        <Button type="submit" isPending={submission.isPending}>
-          Send code
-        </Button>
-      </Form>
+      </SubmitForm>
       <BackToLogInButton showScreen={showScreen} />
     </ScreenCard>
   );
@@ -444,22 +369,13 @@ type ResetPasswordScreenProps = {
 };
 
 function ResetPasswordScreen({ email, showScreen }: ResetPasswordScreenProps) {
-  const submission = useFormSubmission();
-
-  function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    const code = readField(fields, "code");
-    const newPassword = readField(fields, "new_password");
-
-    submission.run(async () => {
-      await apiRequest("POST", "/v1/password/reset", {
-        email,
-        code,
-        new_password: newPassword,
-      });
-      showScreen({ name: "log_in", notice: "Your password is changed. Log in with it." });
+  async function resetPassword(fields: FormData) {
+    await apiRequest("POST", "/v1/password/reset", {
+      email,
+      code: readField(fields, "code"),
+      new_password: readField(fields, "new_password"),
     });
+    showScreen({ name: "log_in", notice: "Your password is changed. Log in with it." });
   }
 
   return (
@@ -467,14 +383,10 @@ function ResetPasswordScreen({ email, showScreen }: ResetPasswordScreenProps) {
       title="Set a new password"
       description={`If ${email} has an account, we sent it a six-digit code.`}
     >
-      <Form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+      <SubmitForm submitLabel="Set password" onSubmit={resetPassword}>
         <EmailCodeField />
         <NewPasswordField />
-        <ErrorAlert error={submission.error} />
-        <Button type="submit" isPending={submission.isPending}>
-          Set password
-        </Button>
-      </Form>
+      </SubmitForm>
       <BackToLogInButton showScreen={showScreen} />
     </ScreenCard>
   );

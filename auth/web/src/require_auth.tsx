@@ -6,7 +6,7 @@ import { AuthScreens } from "./auth_screens";
 
 
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { account, isLoading, refreshAccount } = useAuth();
+  const { account, isLoading } = useAuth();
 
   if (isLoading) {
     return (
@@ -17,7 +17,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   }
 
   if (account === null) {
-    return <AuthScreens onLoggedIn={refreshAccount} />;
+    return <AuthScreens />;
   }
 
   return children;

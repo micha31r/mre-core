@@ -8,7 +8,7 @@ import type { Account } from "./api";
 type AuthState = {
   account: Account | null;
   isLoading: boolean;
-  refreshAccount: () => Promise<void>;
+  refreshAccount: () => Promise<Account | null>;
   logOut: () => Promise<void>;
 };
 
@@ -26,12 +26,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const loadedAccount = await apiRequest<Account>("GET", "/v1/account");
       setAccount(loadedAccount);
+      return loadedAccount;
     } catch (error) {
       if (!isLoggedOutError(error)) {
         throw error;
       }
 
       setAccount(null);
+      return null;
     } finally {
       setIsLoading(false);
     }
