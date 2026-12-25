@@ -98,7 +98,7 @@ export function AppShell({ sections, settings, banner }: AppShellProps) {
       </aside>
       <div className="flex min-w-0 grow flex-col max-md:pb-14">
         {banner}
-        <main className="flex grow flex-col px-4 py-8 md:px-8 md:py-12">
+        <main className="flex grow flex-col px-4 pt-4 pb-8 md:px-8 md:pt-2.5">
           {allSections.map((section) => {
             const isOpen = section === openSection;
 
@@ -201,15 +201,16 @@ type PageHeaderProps = {
   title: string;
   description?: string;
 
-  // The page's main button.
+  // The page's main buttons.
   children?: ReactNode;
 };
 
 export function PageHeader({ title, description, children }: PageHeaderProps) {
+  // The title is as high as a button, and level with the logo in the sidebar.
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4">
-      <div className="flex flex-col gap-1">
-        <Typography type="h1" className="text-xl">
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-col">
+        <Typography type="h1" className="flex min-h-9 items-center text-xl">
           {title}
         </Typography>
         {description === undefined ? null : (

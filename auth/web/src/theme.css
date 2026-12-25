@@ -34,3 +34,8 @@
   color-scheme: light dark;
   --background: light-dark(oklch(0.97 0 0), oklch(0.225 0 0));
 }
+
+/* HeroUI's own highlight is almost the colour of the skeleton. */
+.skeleton--shimmer::after {
+  --tw-gradient-via: color-mix(in oklab, var(--foreground) 11%, transparent);
+}
