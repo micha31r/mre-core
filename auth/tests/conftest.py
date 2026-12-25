@@ -85,10 +85,6 @@ def to_base64url(data):
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
 
 
-def from_base64url(text):
-    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
-
-
 class SoftwarePasskey:
     """
     Answers passkey requests the way a phone or security key does, so the tests

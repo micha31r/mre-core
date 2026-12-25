@@ -1,5 +1,4 @@
 import json
-from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
 from uuid import UUID, uuid4
@@ -17,16 +16,11 @@ from webauthn.helpers import parse_authentication_credential_json
 from webauthn.helpers.exceptions import WebAuthnException
 from webauthn.helpers.structs import PublicKeyCredentialDescriptor
 
+from mre_auth.schemas import Passkey
 from mre_auth.settings import require_setting
 
 
 CHALLENGE_LIFETIME = timedelta(minutes=5)
-
-
-@dataclass
-class Passkey:
-    id: UUID
-    name: str
 
 
 def start_registration(
@@ -186,7 +180,7 @@ def list_passkeys(connection: Connection[DictRow], account_id: UUID) -> list[Pas
         "SELECT id, name FROM passkeys WHERE account_id = %s ORDER BY name, id",
         [account_id],
     )
-    return [Passkey(row["id"], row["name"]) for row in rows]
+    return [Passkey(**row) for row in rows]
 
 
 def delete_passkey(connection: Connection[DictRow], account_id: UUID, passkey_id: UUID) -> bool:

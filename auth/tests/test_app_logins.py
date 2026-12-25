@@ -51,6 +51,18 @@ def test_an_app_login_expires(client, database):
     assert finish_app_login(client, code).status_code == 401
 
 
+def test_a_new_password_cancels_an_app_login(client):
+    session_token = client.log_in_as_new_account("jason@example.com")
+    code = start_app_login(client, session_token).json()["code"]
+
+    body = {
+        "password": "a long password",
+        "new_password": "another long password",
+    }
+    client.send("POST", "/v1/password/change", session_token, json=body)
+    assert finish_app_login(client, code).status_code == 401
+
+
 def test_starting_needs_a_session_and_a_full_challenge(client):
     assert start_app_login(client, "wrong token").status_code == 401
 

@@ -186,3 +186,4 @@ def change_password(
             hash_token(current_session_token),
         ],
     )
+    connection.execute("DELETE FROM app_logins WHERE account_id = %s", [account_id])

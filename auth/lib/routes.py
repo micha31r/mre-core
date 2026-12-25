@@ -28,7 +28,6 @@ from mre_auth.schemas import (
     LogInRequest,
     LogInResult,
     Name,
-    Passkey,
     PasskeyLogInFinishRequest,
     PasskeyLogInStartRequest,
     PasskeyOptions,
@@ -116,10 +115,7 @@ def sign_up(request: SignUpRequest, connection: DatabaseConnection) -> None:
     if account_id is None:
         raise HTTPException(409, "This email already has an account.")
 
-    try:
-        emails.send_verification_code(connection, account_id, request.email.lower())
-    except emails.EmailNotSentError:
-        raise HTTPException(502, "The email could not be sent. Try again.")
+    emails.send_verification_code(connection, account_id, request.email.lower())
 
 
 @router.post("/v1/login")
@@ -277,15 +273,11 @@ def log_out(
 
 @router.get("/v1/account")
 def get_account(account_id: LoggedInAccountId, connection: DatabaseConnection) -> Account:
-    passkey_list = [
-        Passkey(id=passkey.id, name=passkey.name)
-        for passkey in passkeys.list_passkeys(connection, account_id)
-    ]
     return Account(
         email=accounts.find_email(connection, account_id),
         is_admin=accounts.is_admin(connection, account_id),
         totp="totp" in two_factor.list_methods(connection, account_id),
-        passkeys=passkey_list,
+        passkeys=passkeys.list_passkeys(connection, account_id),
         recovery_codes_left=two_factor.count_recovery_codes(connection, account_id),
     )
 
@@ -303,10 +295,7 @@ def change_password(
 
 @router.post("/v1/password/forgot", status_code=204)
 def forgot_password(request: ForgotPasswordRequest, connection: DatabaseConnection) -> None:
-    try:
-        emails.request_password_reset(connection, request.email)
-    except emails.EmailNotSentError:
-        raise HTTPException(502, "The email could not be sent. Try again.")
+    emails.request_password_reset(connection, request.email)
 
 
 @router.post("/v1/password/reset", status_code=204)
@@ -328,10 +317,7 @@ def change_email(
 ) -> None:
     require_password(connection, account_id, request.password)
 
-    try:
-        result = emails.request_email_change(connection, account_id, request.new_email)
-    except emails.EmailNotSentError:
-        raise HTTPException(502, "The email could not be sent. Try again.")
+    result = emails.request_email_change(connection, account_id, request.new_email)
 
     if result == "email_taken":
         raise HTTPException(409, "This email already has an account.")
@@ -343,10 +329,7 @@ def change_email(
 
 @router.post("/v1/email/resend", status_code=204)
 def resend_code(request: ResendCodeRequest, connection: DatabaseConnection) -> None:
-    try:
-        emails.resend_verification_code(connection, request.email)
-    except emails.EmailNotSentError:
-        raise HTTPException(502, "The email could not be sent. Try again.")
+    emails.resend_verification_code(connection, request.email)
 
 
 @router.post("/v1/email/confirm", status_code=204)

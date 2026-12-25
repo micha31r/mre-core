@@ -1,8 +1,6 @@
 -- The row of a code stays after the code is used up, so its daily count carries
 -- over to the next code.
-ALTER TABLE email_codes
-    ADD COLUMN codes_sent_today integer NOT NULL DEFAULT 0,
-    ADD COLUMN sent_on date;
+ALTER TABLE email_codes ADD COLUMN codes_sent_today integer NOT NULL DEFAULT 0;
 
 -- Wrong second steps, counted across logins, so someone who knows the password
 -- cannot keep starting new logins to guess an authenticator code.

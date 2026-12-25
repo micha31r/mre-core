@@ -6,6 +6,7 @@ from email.message import EmailMessage
 from typing import Literal
 from uuid import UUID
 
+from fastapi import HTTPException
 from psycopg import Connection
 from psycopg.rows import DictRow
 
@@ -25,7 +26,7 @@ MOST_CODES_PER_DAY = 5
 # Stops the service from being used to flood an inbox.
 TIME_BETWEEN_EMAILS = timedelta(minutes=1)
 
-TODAY = "(now() AT TIME ZONE 'UTC')::date"
+MIDNIGHT = "date_trunc('day', now(), 'UTC')"
 
 ConfirmResult = Literal["confirmed", "wrong_code", "email_taken"]
 EmailChangeResult = Literal["sent", "email_taken", "too_soon"]
@@ -110,25 +111,17 @@ def set_email_writer(writer: EmailWriter) -> None:
     _email_writer = writer
 
 
-def _send_code(to_address: str, purpose: EmailPurpose, code: str) -> None:
-    email = _email_writer(purpose, code)
-    _email_sender(to_address, email.subject, email.text)
-
-
 def send_verification_code(connection: Connection[DictRow], account_id: UUID, email: str) -> None:
     """
-    Email a code that confirms a new account, within the limits of _save_new_code.
+    Email a code that confirms a new account, within the limits of _send_new_code.
     """
-    code = _save_new_code(connection, account_id, "email_verification", None)
-
-    if code is not None:
-        _send_code(email, "email_verification", code)
+    _send_new_code(connection, account_id, "email_verification", email)
 
 
 def request_password_reset(connection: Connection[DictRow], email: str) -> None:
     """
     Email a reset code if the account exists, within the limits of
-    _save_new_code. Do nothing otherwise, so the response does not show which
+    _send_new_code. Do nothing otherwise, so the response does not show which
     emails have an account.
     """
     account = connection.execute(
@@ -136,13 +129,8 @@ def request_password_reset(connection: Connection[DictRow], email: str) -> None:
         [email.lower()],
     ).fetchone()
 
-    if account is None:
-        return
-
-    code = _save_new_code(connection, account["id"], "password_reset", None)
-
-    if code is not None:
-        _send_code(account["email"], "password_reset", code)
+    if account is not None:
+        _send_new_code(connection, account["id"], "password_reset", account["email"])
 
 
 def reset_password(
@@ -187,6 +175,7 @@ def reset_password(
     )
     connection.execute("DELETE FROM sessions WHERE account_id = %s", [account_id])
     connection.execute("DELETE FROM pending_logins WHERE account_id = %s", [account_id])
+    connection.execute("DELETE FROM app_logins WHERE account_id = %s", [account_id])
     return True
 
 
@@ -223,12 +212,9 @@ def request_email_change(
     if taken is not None:
         return "email_taken"
 
-    code = _save_new_code(connection, account_id, "email_change", new_email)
-
-    if code is None:
+    if not _send_new_code(connection, account_id, "email_change", new_email):
         return "too_soon"
 
-    _send_code(new_email, "email_change", code)
     return "sent"
 
 
@@ -332,53 +318,58 @@ def _use_code(connection: Connection[DictRow], rows: list[DictRow], code: str) -
     return None
 
 
-def _save_new_code(
+def _send_new_code(
     connection: Connection[DictRow],
     account_id: UUID,
     purpose: EmailPurpose,
-    new_email: str | None,
-) -> str | None:
+    to_address: str,
+) -> bool:
     """
-    Save a new six-digit code for the purpose, replacing any earlier one, and
-    return it. Change nothing and return None if a code went out less than a minute
-    ago, or the account had its codes for today. One statement does both, so
-    requests sent at once cannot all get a code.
+    Email a new six-digit code for the purpose, which replaces any earlier one.
+    Change nothing and return False if a code went out less than a minute ago, or
+    the account had its codes for today. One statement does both, so requests sent
+    at once cannot all get a code.
     """
     code = f"{secrets.randbelow(1_000_000):06d}"
 
-    row = connection.execute(
+    result = connection.execute(
         f"""
         INSERT INTO email_codes (
-            account_id, purpose, code_hash, new_email, codes_sent_today, sent_on, expires_at
+            account_id, purpose, code_hash, new_email, codes_sent_today, expires_at
         )
-        VALUES (%s, %s, %s, %s, 1, {TODAY}, now() + %s)
+        VALUES (%s, %s, %s, %s, 1, now() + %s)
         ON CONFLICT (account_id, purpose) DO UPDATE SET
             code_hash = excluded.code_hash,
             new_email = excluded.new_email,
             failed_attempts = 0,
             codes_sent_today = CASE
-                WHEN email_codes.sent_on = {TODAY} THEN email_codes.codes_sent_today + 1
+                WHEN email_codes.created_at >= {MIDNIGHT} THEN email_codes.codes_sent_today + 1
                 ELSE 1
             END,
-            sent_on = {TODAY},
             created_at = now(),
             expires_at = excluded.expires_at
         WHERE email_codes.created_at <= now() - %s
-            AND (email_codes.sent_on IS DISTINCT FROM {TODAY} OR email_codes.codes_sent_today < %s)
-        RETURNING account_id
+            AND (email_codes.created_at < {MIDNIGHT} OR email_codes.codes_sent_today < %s)
         """,
         [
             account_id,
             purpose,
             hash_token(code),
-            new_email,
+            to_address if purpose == "email_change" else None,
             CODE_LIFETIME,
             TIME_BETWEEN_EMAILS,
             MOST_CODES_PER_DAY,
         ],
-    ).fetchone()
+    )
 
-    if row is None:
-        return None
+    if result.rowcount == 0:
+        return False
 
-    return code
+    email = _email_writer(purpose, code)
+
+    try:
+        _email_sender(to_address, email.subject, email.text)
+    except EmailNotSentError:
+        raise HTTPException(502, "The email could not be sent. Try again.")
+
+    return True
