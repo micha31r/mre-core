@@ -25,7 +25,7 @@ export function RequireAuth({ home, children }: RequireAuthProps) {
   if (isLoading) {
     return (
       <div className="flex min-h-dvh items-center justify-center">
-        <Spinner aria-label="Loading" />
+        <Spinner color="current" aria-label="Loading" />
       </div>
     );
   }

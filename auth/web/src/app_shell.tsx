@@ -71,7 +71,7 @@ export function AppShell({ sections, settings, banner }: AppShellProps) {
   return (
     <div className="flex min-h-dvh">
       <aside
-        className={`z-10 flex shrink-0 border-separator bg-background p-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:justify-around max-md:border-t md:sticky md:top-0 md:h-dvh md:flex-col md:gap-4 md:border-e ${isCollapsed ? "md:w-14" : "md:w-56"}`}
+        className={`z-10 flex shrink-0 border-separator bg-background p-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:justify-around max-md:border-t md:sticky md:top-0 md:h-dvh md:flex-col md:gap-4 md:border-e ${isCollapsed ? "" : "md:w-56"}`}
       >
         <div className="flex h-10 items-center justify-between max-md:hidden">
           {isCollapsed ? null : (
@@ -96,9 +96,9 @@ export function AppShell({ sections, settings, banner }: AppShellProps) {
         </nav>
         <AccountMenu isCollapsed={isCollapsed} />
       </aside>
-      <div className="flex min-w-0 grow flex-col max-md:pb-16">
+      <div className="flex min-w-0 grow flex-col max-md:pb-14">
         {banner}
-        <main className="px-4 py-8 md:px-8 md:py-12">
+        <main className="flex grow flex-col px-4 py-8 md:px-8 md:py-12">
           {allSections.map((section) => {
             const isOpen = section === openSection;
 
@@ -107,7 +107,11 @@ export function AppShell({ sections, settings, banner }: AppShellProps) {
             }
 
             return (
-              <div key={section.id} className="mx-auto max-w-2xl" hidden={!isOpen}>
+              <div
+                key={section.id}
+                className="mx-auto flex w-full max-w-2xl grow flex-col"
+                hidden={!isOpen}
+              >
                 {section.content}
               </div>
             );
@@ -134,7 +138,8 @@ function SectionButton({ section, isOpen, isCollapsed }: SectionButtonProps) {
       <Button
         aria-label={section.label}
         aria-current={isOpen ? "page" : undefined}
-        className={`w-full gap-3 px-3 max-md:w-auto ${isCollapsed ? "" : "md:justify-start"}`}
+        className={isCollapsed ? "" : "gap-3 px-3 md:w-full md:justify-start"}
+        isIconOnly={isCollapsed}
         variant={isOpen ? "tertiary" : "ghost"}
         onPress={() => openPageHash(section.id)}
       >
@@ -167,7 +172,8 @@ function AccountMenu({ isCollapsed }: { isCollapsed: boolean }) {
     <Dropdown>
       <Button
         aria-label="Account"
-        className={`w-full gap-2 px-1.5 max-md:w-auto ${isCollapsed ? "" : "md:justify-start"}`}
+        className={isCollapsed ? "" : "px-1.5 md:w-full md:justify-start"}
+        isIconOnly={isCollapsed}
         variant="ghost"
       >
         <Avatar className="size-7 shrink-0">

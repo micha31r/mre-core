@@ -1,4 +1,13 @@
-import { Button, Card, Chip, Modal, Typography, toast } from "@heroui/react";
+import {
+  Button,
+  Card,
+  Chip,
+  Modal,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+  toast,
+} from "@heroui/react";
 import { startRegistration } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialCreationOptionsJSON } from "@simplewebauthn/browser";
 import { QRCodeSVG } from "qrcode.react";
@@ -60,6 +69,9 @@ export function AccountSettings({ children }: AccountSettingsProps) {
         <PasskeyRows account={account} showRecoveryCodes={setRecoveryCodes} />
         <RecoveryCodesRow account={account} showRecoveryCodes={setRecoveryCodes} />
       </SettingsSection>
+      <SettingsSection title="Appearance">
+        <ThemeRow />
+      </SettingsSection>
       {children}
       <RecoveryCodesModal recoveryCodes={recoveryCodes} onClose={() => setRecoveryCodes([])} />
     </div>
@@ -111,6 +123,33 @@ export function SettingsRow({ title, description, children }: SettingsRowProps) 
       </div>
       {children}
     </div>
+  );
+}
+
+function ThemeRow() {
+  const { theme, setTheme } = useAuth();
+
+  return (
+    <SettingsRow title="Theme">
+      <ToggleButtonGroup
+        aria-label="Theme"
+        disallowEmptySelection
+        selectedKeys={[theme]}
+        selectionMode="single"
+        size="sm"
+        onSelectionChange={([newTheme]) => setTheme(String(newTheme))}
+      >
+        <ToggleButton id="system">System</ToggleButton>
+        <ToggleButton id="light">
+          <ToggleButtonGroup.Separator />
+          Light
+        </ToggleButton>
+        <ToggleButton id="dark">
+          <ToggleButtonGroup.Separator />
+          Dark
+        </ToggleButton>
+      </ToggleButtonGroup>
+    </SettingsRow>
   );
 }
 

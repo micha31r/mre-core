@@ -12,6 +12,10 @@ type AuthState = {
   isLoading: boolean;
   refreshAccount: () => Promise<Account | null>;
   logOut: () => Promise<void>;
+
+  // "light", "dark", or "system" to follow the computer.
+  theme: string;
+  setTheme: (theme: string) => void;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -22,13 +26,14 @@ function isLoggedOutError(error: unknown): boolean {
 
 type AuthProviderProps = {
   appName: string;
+
+  // Deletes what the app keeps in the browser for the person.
+  onLogOut?: () => void;
   children: ReactNode;
 };
 
-export function AuthProvider({ appName, children }: AuthProviderProps) {
-  // Follows the light or dark setting of the computer.
-  useTheme();
-
+export function AuthProvider({ appName, onLogOut, children }: AuthProviderProps) {
+  const { theme, setTheme } = useTheme();
   const [account, setAccount] = useState<Account | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -58,8 +63,9 @@ export function AuthProvider({ appName, children }: AuthProviderProps) {
       }
     }
 
+    onLogOut?.();
     setAccount(null);
-  }, []);
+  }, [onLogOut]);
 
   useEffect(() => {
     // When the backend cannot be reached, the log in screen shows, and logging in
@@ -85,6 +91,8 @@ export function AuthProvider({ appName, children }: AuthProviderProps) {
     isLoading,
     refreshAccount,
     logOut,
+    theme,
+    setTheme,
   };
 
   return (

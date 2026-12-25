@@ -2,21 +2,20 @@
 
 React screens for the auth library in `auth/lib`: logging in, signing up,
 the second step, password resets and account settings. They use HeroUI v3
-in gray and one pink, and follow the light or dark setting of the computer.
-The package is TypeScript source with no build step, so the app's bundler
-compiles it.
+in gray and one pink, in a light and a dark theme. The package is
+TypeScript source with no build step, so the app's bundler compiles it.
 
 ## What it exports
 
 | Name              | What it is                                              |
 | ----------------- | ------------------------------------------------------- |
 | `AuthProvider`    | Loads the account from `/v1/account` and shares it      |
-| `useAuth`         | The account and the app's name, and `logOut`            |
+| `useAuth`         | The account, the app's name, `logOut` and the theme     |
 | `RequireAuth`     | The login screens when logged out, else its children    |
 | `openLogIn`       | Opens the login screen from the `home` of `RequireAuth` |
 | `AppShell`        | The page around the app, with a sidebar of its sections |
 | `PageHeader`      | A page's title, description and main button             |
-| `AccountSettings` | Email, password and second steps, `AppShell` has it     |
+| `AccountSettings` | The account and the theme, `AppShell` has it            |
 | `SettingsSection` | A titled card for the app's own settings                |
 | `SettingsRow`     | One setting in it, with its button or switch            |
 | `DebugSettings`   | A card with the switch for debug mode                   |
@@ -59,7 +58,8 @@ createRoot(document.getElementById("root")!).render(
 );
 ```
 
-`AuthProvider` also shows the notices that you send with HeroUI's `toast`.
+`AuthProvider` also shows the notices that you send with HeroUI's `toast`. Give
+it `onLogOut` to delete what the app keeps in the browser for the person.
 
 `AppShell` keeps the open section in the page's address, such as `/#notes`. A
 section can add what is open inside it, such as `/#notes/42`. Give `AppShell`
@@ -122,6 +122,9 @@ In `index.html`, give the page HeroUI's background and text colours:
 ```html
 <body class="bg-background text-foreground">
 ```
+
+Copy the `<script>` from `transcription/web/index.html` into its `<head>`. It
+shows a chosen theme while the app loads, and an icon that suits the browser.
 
 ## Forwarding requests
 
