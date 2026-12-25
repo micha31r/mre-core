@@ -9,6 +9,7 @@ import { useAuth } from "./auth_context";
 import {
   ErrorAlert,
   FormTextField,
+  LongCodeField,
   NewPasswordField,
   SixDigitCodeField,
   SubmitForm,
@@ -211,8 +212,8 @@ function ConfirmEmailScreen({ email, showScreen }: ConfirmEmailScreenProps) {
     resending.run(async () => {
       await apiRequest("POST", "/v1/email/resend", { email });
       setNewCodeCount((count) => count + 1);
-      toast("If a new code can be sent, it is on its way.", {
-        description: "Codes go out at most once a minute and 5 times a day.",
+      toast("Check your email for a new code.", {
+        description: "You can ask once a minute.",
       });
     });
   }
@@ -220,13 +221,13 @@ function ConfirmEmailScreen({ email, showScreen }: ConfirmEmailScreenProps) {
   async function confirmEmail(fields: FormData) {
     const code = readField(fields, "code");
     await apiRequest("POST", "/v1/email/confirm", { email, code });
-    showScreen({ name: "log_in", notice: "Your email is confirmed. Log in to continue." });
+    showScreen({ name: "log_in", notice: "Your email is confirmed." });
   }
 
   return (
     <ScreenCard
       title="Confirm your email"
-      description={`We sent a six-digit code to ${email}.`}
+      description={`We sent a code to ${email}.`}
       footer={<BackToLogInLink showScreen={showScreen} />}
     >
       {/* The key empties the form for the new code. */}
@@ -263,7 +264,6 @@ function SecondStepScreen({
   return (
     <ScreenCard
       title="Second step"
-      description="Finish logging in with one of these."
       footer={<BackToLogInLink showScreen={showScreen} />}
     >
       <Tabs>
@@ -282,7 +282,7 @@ function SecondStepScreen({
               </Tabs.Tab>
             ) : null}
             <Tabs.Tab id="recovery_code">
-              Recovery code
+              Recovery
               <Tabs.Indicator />
             </Tabs.Tab>
           </Tabs.List>
@@ -309,11 +309,7 @@ function SecondStepScreen({
             twoFactorToken={twoFactorToken}
             onLoggedIn={onLoggedIn}
           >
-            <FormTextField
-              name="code"
-              label="One of your saved recovery codes"
-              autoComplete="one-time-code"
-            />
+            <LongCodeField label="One of your recovery codes" />
           </CodeLogIn>
         </Tabs.Panel>
       </Tabs>
@@ -388,7 +384,7 @@ function ForgotPasswordScreen({ showScreen }: { showScreen: ShowScreen }) {
   return (
     <ScreenCard
       title="Reset your password"
-      description="We will email you a code to set a new password."
+      description="We will email you a code."
       footer={<BackToLogInLink showScreen={showScreen} />}
     >
       <SubmitForm submitLabel="Send code" onSubmit={sendCode}>
@@ -410,20 +406,17 @@ function ResetPasswordScreen({ email, showScreen }: ResetPasswordScreenProps) {
       code: readField(fields, "code"),
       new_password: readField(fields, "new_password"),
     });
-    showScreen({ name: "log_in", notice: "Your password is changed. Log in with it." });
+    showScreen({ name: "log_in", notice: "Your password is changed." });
   }
 
   return (
     <ScreenCard
       title="Set a new password"
-      description={
-        `If ${email} has an account, we sent it a code. ` +
-        "Use the newest one, which works for a day."
-      }
+      description={`Check ${email} for a code.`}
       footer={<BackToLogInLink showScreen={showScreen} />}
     >
       <SubmitForm submitLabel="Set password" onSubmit={resetPassword}>
-        <FormTextField name="code" label="Code from the email" autoComplete="one-time-code" />
+        <LongCodeField autoFocus label="Code" />
         <NewPasswordField />
       </SubmitForm>
     </ScreenCard>

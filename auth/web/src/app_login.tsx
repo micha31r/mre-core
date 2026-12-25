@@ -31,7 +31,7 @@ export function AppLogin({ appName, callbackUrl }: AppLoginProps) {
     return (
       <ScreenCard
         title={`Log in from ${appName}`}
-        description={`Open ${appName} on your computer and choose Log in there.`}
+        description={`Open ${appName} and choose Log in.`}
       />
     );
   }

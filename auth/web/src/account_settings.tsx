@@ -12,12 +12,10 @@ import { useAuth } from "./auth_context";
 import { Dialog, DialogForm, FormDialog } from "./dialog";
 import {
   CurrentPasswordField,
-  ErrorAlert,
   FormTextField,
   NewPasswordField,
   SixDigitCodeField,
   readField,
-  useAction,
 } from "./form_helpers";
 
 
@@ -37,39 +35,32 @@ type RecoveryCodesResult = {
   recovery_codes: string[];
 };
 
-export function AccountSettings() {
-  const { account, logOut } = useAuth();
+type AccountSettingsProps = {
+  // The app's own settings.
+  children?: ReactNode;
+};
+
+export function AccountSettings({ children }: AccountSettingsProps) {
+  const { account } = useAuth();
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
-  const loggingOut = useAction();
 
   if (account === null) {
     return null;
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Account" description={`You are logged in as ${account.email}.`}>
-        <Button
-          variant="tertiary"
-          isPending={loggingOut.isPending}
-          onPress={() => loggingOut.run(logOut)}
-        >
-          Log out
-        </Button>
-      </PageHeader>
-      <ErrorAlert error={loggingOut.error} />
-      <SettingsSection title="Logging in" description="What you log in with.">
+    <div className="flex flex-col gap-8">
+      <PageHeader title="Settings" />
+      <SettingsSection title="Account">
         <EmailRow account={account} />
         <PasswordRow />
       </SettingsSection>
-      <SettingsSection
-        title="Second step"
-        description="Once you add one, logging in also asks for it after your password."
-      >
+      <SettingsSection title="Second step" description="Asked for after your password.">
         <AuthenticatorAppRow account={account} showRecoveryCodes={setRecoveryCodes} />
         <PasskeyRows account={account} showRecoveryCodes={setRecoveryCodes} />
         <RecoveryCodesRow account={account} showRecoveryCodes={setRecoveryCodes} />
       </SettingsSection>
+      {children}
       <RecoveryCodesModal recoveryCodes={recoveryCodes} onClose={() => setRecoveryCodes([])} />
     </div>
   );
@@ -77,22 +68,24 @@ export function AccountSettings() {
 
 type SettingsSectionProps = {
   title: string;
-  description: string;
+  description?: string;
   children: ReactNode;
 };
 
-function SettingsSection({ title, description, children }: SettingsSectionProps) {
+export function SettingsSection({ title, description, children }: SettingsSectionProps) {
   return (
-    <section className="grid gap-x-8 gap-y-3 lg:grid-cols-3">
-      <div className="flex flex-col gap-1">
+    <section className="flex flex-col gap-3">
+      <div>
         <Typography type="h2" className="text-base">
           {title}
         </Typography>
-        <Typography type="body-sm" color="muted">
-          {description}
-        </Typography>
+        {description === undefined ? null : (
+          <Typography type="body-sm" color="muted">
+            {description}
+          </Typography>
+        )}
       </div>
-      <Card className="lg:col-span-2">
+      <Card>
         <Card.Content className="gap-5">{children}</Card.Content>
       </Card>
     </section>
@@ -101,18 +94,20 @@ function SettingsSection({ title, description, children }: SettingsSectionProps)
 
 type SettingsRowProps = {
   title: ReactNode;
-  description: string;
+  description?: string;
 
   // The button that changes the setting.
   children?: ReactNode;
 };
 
-function SettingsRow({ title, description, children }: SettingsRowProps) {
+export function SettingsRow({ title, description, children }: SettingsRowProps) {
   return (
     <div className="flex items-center justify-between gap-4">
       <div className="min-w-0 text-sm">
         <div className="flex items-center gap-2 font-medium">{title}</div>
-        <p className="wrap-anywhere text-muted">{description}</p>
+        {description === undefined ? null : (
+          <p className="wrap-anywhere text-pretty text-muted">{description}</p>
+        )}
       </div>
       {children}
     </div>
@@ -163,7 +158,7 @@ function EmailForm({ close }: FormProps) {
       <DialogForm
         key="confirm"
         title="Confirm your new email"
-        description={`We sent a six-digit code to ${newEmail}.`}
+        description={`We sent a code to ${newEmail}.`}
         submitLabel="Confirm email"
         onSubmit={confirmNewEmail}
       >
@@ -232,7 +227,6 @@ function AuthenticatorAppRow({ account, showRecoveryCodes }: RowProps) {
             </Chip>
           </>
         }
-        description="Logging in accepts a code from your app."
       >
         <FormDialog
           trigger={
@@ -296,7 +290,7 @@ function AuthenticatorAppForm({ close, showRecoveryCodes }: SecondStepFormProps)
       <DialogForm
         key="turn_on"
         title="Scan the QR code"
-        description="Scan it with your authenticator app, or enter the link under it."
+        description="Use your authenticator app, or enter the link below in it."
         submitLabel="Turn on"
         onSubmit={turnOn}
       >
@@ -330,7 +324,7 @@ function PasskeyRows({ account, showRecoveryCodes }: RowProps) {
     <>
       <SettingsRow
         title="Passkeys"
-        description="Your fingerprint, face or a security key, saved on a device you trust."
+        description="Your fingerprint, face or a security key."
       >
         <Dialog
           trigger={
@@ -381,7 +375,7 @@ function AddPasskeyForm({ close, showRecoveryCodes }: SecondStepFormProps) {
       <FormTextField
         name="name"
         label="Passkey name"
-        description="Such as the device or password manager it is saved in."
+        description="Such as MacBook."
       />
       <CurrentPasswordField />
     </DialogForm>
@@ -491,9 +485,8 @@ function RecoveryCodesModal({ recoveryCodes, onClose }: RecoveryCodesModalProps)
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
             <p>
-              Each code logs you in once when you cannot use your authenticator app or passkey.
-              Save them somewhere safe now, because they are shown only this once. New codes
-              replace any old ones.
+              Save these now, they are only shown once. Each one logs you in once if you lose
+              your authenticator app or passkey.
             </p>
             <Card variant="secondary">
               <ul className="grid gap-x-4 gap-y-1 text-center font-mono text-foreground sm:grid-cols-2">

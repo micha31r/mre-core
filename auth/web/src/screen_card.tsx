@@ -18,12 +18,12 @@ export function ScreenCard({ title, description, footer, children }: ScreenCardP
     <main className="flex min-h-dvh items-center justify-center p-4">
       <Card className="w-full max-w-sm gap-6 p-6">
         <Card.Header className="items-center gap-1 text-center">
-          <Logo className="mb-4 size-10" />
+          <Logo isAnimated className="mb-4 size-12" />
           <Typography type="h1" align="center" className="text-lg">
             {title}
           </Typography>
           {description === undefined ? null : (
-            <Card.Description className="max-w-full wrap-break-word">
+            <Card.Description className="max-w-full text-balance wrap-break-word">
               {description}
             </Card.Description>
           )}

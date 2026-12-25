@@ -7,6 +7,7 @@ import {
   Input,
   InputOTP,
   Label,
+  REGEXP_ONLY_DIGITS_AND_CHARS,
   TextField,
 } from "@heroui/react";
 import { createContext, useContext, useId, useState } from "react";
@@ -48,22 +49,24 @@ export function readField(fields: FormData, name: string): string {
   return "";
 }
 
+export function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return "Something went wrong. Try again.";
+}
+
 export function ErrorAlert({ error }: { error: unknown }) {
   if (error === null) {
     return null;
-  }
-
-  let message = "Something went wrong. Try again.";
-
-  if (error instanceof Error) {
-    message = error.message;
   }
 
   return (
     <Alert status="danger" role="alert">
       <Alert.Indicator />
       <Alert.Content>
-        <Alert.Title>{message}</Alert.Title>
+        <Alert.Title>{getErrorMessage(error)}</Alert.Title>
       </Alert.Content>
     </Alert>
   );
@@ -179,14 +182,50 @@ export function NewPasswordField({ label = "New password" }: { label?: string })
   );
 }
 
-const CODE_LENGTH = 6;
-
-type SixDigitCodeFieldProps = {
+type CodeFieldProps = {
   label: string;
   autoFocus?: boolean;
 };
 
-export function SixDigitCodeField({ label, autoFocus = false }: SixDigitCodeFieldProps) {
+export function SixDigitCodeField(props: CodeFieldProps) {
+  return (
+    <CodeField {...props} length={6} inputMode="numeric">
+      <CodeSlots firstIndex={0} count={3} />
+      <InputOTP.Separator />
+      <CodeSlots firstIndex={3} count={3} />
+    </CodeField>
+  );
+}
+
+/**
+ * Takes a reset or recovery code, such as "k7mq-x2pa-4hdt-w3rv".
+ */
+export function LongCodeField(props: CodeFieldProps) {
+  return (
+    <CodeField {...props} length={16} inputMode="text" className="grid grid-cols-2 gap-x-4">
+      <CodeSlots firstIndex={0} count={4} />
+      <CodeSlots firstIndex={4} count={4} />
+      <CodeSlots firstIndex={8} count={4} />
+      <CodeSlots firstIndex={12} count={4} />
+    </CodeField>
+  );
+}
+
+type CodeFieldLayoutProps = CodeFieldProps & {
+  length: number;
+  inputMode: "numeric" | "text";
+  className?: string;
+  children: ReactNode;
+};
+
+function CodeField({
+  label,
+  autoFocus = false,
+  length,
+  inputMode,
+  className,
+  children,
+}: CodeFieldLayoutProps) {
   const inputId = useId();
   const failureCount = useContext(FailureCountContext);
 
@@ -201,22 +240,26 @@ export function SixDigitCodeField({ label, autoFocus = false }: SixDigitCodeFiel
         id={inputId}
         name="code"
         variant="secondary"
-        maxLength={CODE_LENGTH}
-        minLength={CODE_LENGTH}
+        className={className}
+        maxLength={length}
+        minLength={length}
+        inputMode={inputMode}
+        pattern={REGEXP_ONLY_DIGITS_AND_CHARS}
+        pasteTransformer={(pasted) => pasted.replace(/[^a-z0-9]/gi, "")}
         autoComplete="one-time-code"
       >
-        <InputOTP.Group className="flex-1">
-          <InputOTP.Slot index={0} />
-          <InputOTP.Slot index={1} />
-          <InputOTP.Slot index={2} />
-        </InputOTP.Group>
-        <InputOTP.Separator />
-        <InputOTP.Group className="flex-1">
-          <InputOTP.Slot index={3} />
-          <InputOTP.Slot index={4} />
-          <InputOTP.Slot index={5} />
-        </InputOTP.Group>
+        {children}
       </InputOTP>
     </div>
+  );
+}
+
+function CodeSlots({ firstIndex, count }: { firstIndex: number; count: number }) {
+  return (
+    <InputOTP.Group className="flex-1">
+      {Array.from({ length: count }, (_, position) => (
+        <InputOTP.Slot key={position} index={firstIndex + position} />
+      ))}
+    </InputOTP.Group>
   );
 }

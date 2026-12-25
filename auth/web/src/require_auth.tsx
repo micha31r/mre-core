@@ -1,28 +1,42 @@
+import { Spinner } from "@heroui/react";
 import type { ReactNode } from "react";
 
 import { useAuth } from "./auth_context";
 import { AuthScreens } from "./auth_screens";
-import { Logo } from "./logo";
+import { openPageHash, usePageHash } from "./page_hash";
 
 
-export function RequireAuth({ children }: { children: ReactNode }) {
+const LOG_IN_HASH = "log-in";
+
+export function openLogIn() {
+  openPageHash(LOG_IN_HASH);
+}
+
+type RequireAuthProps = {
+  // What visitors see first, instead of the login screen. It calls openLogIn.
+  home?: ReactNode;
+  children: ReactNode;
+};
+
+export function RequireAuth({ home, children }: RequireAuthProps) {
   const { account, isLoading } = useAuth();
+  const pageHash = usePageHash();
 
   if (isLoading) {
     return (
-      <div
-        role="status"
-        aria-label="Loading"
-        className="flex min-h-dvh items-center justify-center"
-      >
-        <Logo isLoading className="size-14" />
+      <div className="flex min-h-dvh items-center justify-center">
+        <Spinner aria-label="Loading" />
       </div>
     );
   }
 
-  if (account === null) {
-    return <AuthScreens />;
+  if (account !== null) {
+    return children;
   }
 
-  return children;
+  if (home !== undefined && pageHash !== LOG_IN_HASH) {
+    return home;
+  }
+
+  return <AuthScreens />;
 }
