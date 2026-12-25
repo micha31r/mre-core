@@ -10,7 +10,8 @@ function subscribe(onChange: () => void) {
 }
 
 /**
- * What follows the # in the page's address, which names the open section.
+ * What follows the # in the page's address: the open section, and anything that is
+ * open inside it, such as projects/<id>.
  */
 export function usePageHash(): string {
   return useSyncExternalStore(subscribe, () => window.location.hash.slice(1));

@@ -24,9 +24,6 @@ export type AppSection = {
   // Puts the button at the bottom of the sidebar, above the account.
   isAtBottom?: boolean;
 
-  // For tables and charts, which need more room than a single column.
-  isWide?: boolean;
-
   // Keeps what the section holds while another one is open.
   staysMounted?: boolean;
 };
@@ -48,7 +45,7 @@ type AppShellProps = {
 export function AppShell({ sections, settings, banner }: AppShellProps) {
   const { appName } = useAuth();
   const [collapsed, setCollapsed] = useStoredValue("sidebar_collapsed");
-  const pageHash = usePageHash();
+  const [openId] = usePageHash().split("/");
   const isCollapsed = collapsed !== null;
 
   const settingsSection: AppSection = {
@@ -58,7 +55,7 @@ export function AppShell({ sections, settings, banner }: AppShellProps) {
     content: <AccountSettings>{settings}</AccountSettings>,
   };
   const allSections = [...sections, settingsSection];
-  const openSection = allSections.find((section) => section.id === pageHash) ?? sections[0];
+  const openSection = allSections.find((section) => section.id === openId) ?? sections[0];
 
   function renderSectionButton(section: AppSection) {
     return (
@@ -110,11 +107,7 @@ export function AppShell({ sections, settings, banner }: AppShellProps) {
             }
 
             return (
-              <div
-                key={section.id}
-                className={`mx-auto ${section.isWide ? "max-w-4xl" : "max-w-2xl"}`}
-                hidden={!isOpen}
-              >
+              <div key={section.id} className="mx-auto max-w-2xl" hidden={!isOpen}>
                 {section.content}
               </div>
             );

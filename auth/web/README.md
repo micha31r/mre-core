@@ -2,7 +2,7 @@
 
 React screens for the auth library in `auth/lib`: logging in, signing up,
 the second step, password resets and account settings. They use HeroUI v3
-in gray and one purple, and follow the light or dark setting of the computer.
+in gray and one pink, and follow the light or dark setting of the computer.
 The package is TypeScript source with no build step, so the app's bundler
 compiles it.
 
@@ -19,7 +19,11 @@ compiles it.
 | `AccountSettings` | Email, password and second steps, `AppShell` has it     |
 | `SettingsSection` | A titled card for the app's own settings                |
 | `SettingsRow`     | One setting in it, with its button or switch            |
+| `DebugSettings`   | A card with the switch for debug mode                   |
+| `useDebugMode`    | Whether debug mode is on in this browser                |
 | `useStoredValue`  | A setting that this browser remembers                   |
+| `usePageHash`     | What is open, from the `#` in the page's address        |
+| `openPageHash`    | Opens a section, or something inside it                 |
 | `AppLogin`        | Asks whether an app may use the account                 |
 | `FormDialog`      | A button, and the form that it opens in a dialog        |
 | `apiRequest`      | A same-origin JSON or `FormData` request to the backend |
@@ -57,8 +61,9 @@ createRoot(document.getElementById("root")!).render(
 
 `AuthProvider` also shows the notices that you send with HeroUI's `toast`.
 
-`AppShell` keeps the open section in the page's address, such as `/#notes`. Give
-it `settings` for the app's own settings, and `banner` for a notice above every
+`AppShell` keeps the open section in the page's address, such as `/#notes`. A
+section can add what is open inside it, such as `/#notes/42`. Give `AppShell`
+`settings` for the app's own settings, and `banner` for a notice above every
 section. Give `RequireAuth` a `home` page to show visitors before the login
 screen.
 

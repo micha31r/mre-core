@@ -20,7 +20,7 @@ function placeSlice(fallen: number) {
 
   return {
     transform: `translateY(${top}%) scale(${width})`,
-    opacity: Math.min(1, Math.max(0, 0.8 + 0.5 * height)),
+    opacity: 0.55 + 0.45 * height,
   };
 }
 
@@ -30,9 +30,9 @@ type LogoProps = {
 };
 
 /**
- * Slices of frosted glass that fall through a sphere. Each one only falls to where
- * the next one was and starts again, which looks the same as falling all the way
- * and keeps their order fixed.
+ * Slices that fall through a sphere. Each one only falls to where the next one was
+ * and starts again, which looks the same as falling all the way and keeps their
+ * order fixed.
  */
 export function Logo({ className, isAnimated = false }: LogoProps) {
   const sphereRef = useRef<HTMLDivElement>(null);
@@ -73,7 +73,7 @@ export function Logo({ className, isAnimated = false }: LogoProps) {
         return (
           <div
             key={index}
-            className="absolute top-1/2 w-full rounded-[50%] bg-linear-to-b from-accent/55 to-accent/85 shadow-sm inset-shadow-[0_1px_1px] inset-shadow-white/60 backdrop-blur-[6px]"
+            className="absolute top-1/2 w-full rounded-[50%] bg-foreground"
             style={{ aspectRatio: 1 / TILT, ...placeSlice((position + 0.5) / SLICE_COUNT) }}
           />
         );

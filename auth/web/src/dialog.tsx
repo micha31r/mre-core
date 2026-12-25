@@ -62,7 +62,7 @@ export function DialogForm({
         <Modal.Heading>{title}</Modal.Heading>
       </Modal.Header>
       <Modal.Body className="flex flex-col gap-4">
-        {description === undefined ? null : <p>{description}</p>}
+        {description === undefined ? null : <p className="text-pretty">{description}</p>}
         <FailureCountContext value={failureCount}>{children}</FailureCountContext>
         <ErrorAlert error={error} />
       </Modal.Body>
