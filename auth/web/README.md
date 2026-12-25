@@ -99,17 +99,19 @@ server: {
 },
 ```
 
-In production, use a rewrite, such as in the app's `vercel.ts`:
+In production, use a route, such as in the app's `vercel.json`. Vercel fills in
+the address from the `BACKEND_URL` environment variable:
 
-```ts
-export const config = {
-  rewrites: [
+```json
+{
+  "routes": [
     {
-      source: "/v1/:path*",
-      destination: `${process.env.BACKEND_URL}/v1/:path*`,
-    },
-  ],
-};
+      "src": "/v1/(.*)",
+      "dest": "${BACKEND_URL}/v1/$1",
+      "env": ["BACKEND_URL"]
+    }
+  ]
+}
 ```
 
 ## Sessions
