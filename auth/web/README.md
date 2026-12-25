@@ -17,6 +17,11 @@ so the app's bundler compiles it.
 | `apiRequest`      | A same-origin JSON or `FormData` request to the backend |
 | `ApiError`        | What `apiRequest` throws, with `status` and `message`   |
 | `Account`         | The type of what `/v1/account` returns                  |
+| `SubmitForm`      | A form that shows its error and empties its fields      |
+| `readField`       | Reads one text field of a submitted form                |
+| `useAction`       | Runs a request, with its `isPending` and `error`        |
+| `ErrorAlert`      | Shows an error, or nothing                              |
+| `SuccessAlert`    | Shows a message, or nothing                             |
 
 ```tsx
 import { AccountSettings, AuthProvider, RequireAuth } from "@mre/auth-web";
@@ -55,20 +60,11 @@ npm install react react-dom @heroui/react @heroui/styles \
 ```
 
 npm links the folder, so the library's imports must resolve from the app's
-`node_modules`. Set `preserveSymlinks` in two places:
-
-| File             | Setting                                       |
-| ---------------- | --------------------------------------------- |
-| `vite.config.ts` | `resolve: { preserveSymlinks: true }`         |
-| `tsconfig.json`  | `"preserveSymlinks": true` in compilerOptions |
-
-In `vite.config.ts`, also list the library's packages in `resolve.dedupe`, so
-the page loads one React even when `auth/web` has its own `node_modules`, and
-exclude the library from `optimizeDeps`, so edits to it show without a restart:
+`node_modules`. In `tsconfig.json`, set `"preserveSymlinks": true` in
+`compilerOptions`. In `vite.config.ts`, list the library's packages:
 
 ```ts
 resolve: {
-  preserveSymlinks: true,
   dedupe: [
     "react",
     "react-dom",
@@ -76,9 +72,6 @@ resolve: {
     "@simplewebauthn/browser",
     "qrcode.react",
   ],
-},
-optimizeDeps: {
-  exclude: ["@mre/auth-web"],
 },
 ```
 

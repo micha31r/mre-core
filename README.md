@@ -28,13 +28,13 @@ for running its tests.
 The files in a `database/` folder run in the order of their numbers, and each
 one runs once in every database. To change the tables:
 
-1. Add a file with the next number, such as `003_nicknames.sql`.
+1. Add a file with the next number, such as `004_nicknames.sql`.
 2. Run it in the database of each deployed service that uses the tables. The
    ones in `auth` are used by every service.
 3. Deploy the services.
 
 ```bash
-psql "$DATABASE_URL" -f auth/database/003_nicknames.sql
+psql "$DATABASE_URL" -f auth/database/004_nicknames.sql
 ```
 
 ## Getting types in the editor

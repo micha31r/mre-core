@@ -7,24 +7,6 @@ also holds the database connection, because all of this needs it.
 Only the code is shared. Each service has its own database, so an account in one
 service is separate from an account in another.
 
-## Main parts
-
-| Module           | What it does                                       |
-| ---------------- | -------------------------------------------------- |
-| `routes`         | Receives every account request                     |
-| `accounts`       | Creates accounts, checks passwords, keeps sessions |
-| `two_factor`     | Runs second steps and recovery codes               |
-| `passkeys`       | Registers passkeys and checks their signatures     |
-| `emails`         | Sends reset and confirmation codes                 |
-| `app_logins`     | Logs an app in through the browser                 |
-| `authentication` | Reads the session token of a request               |
-| `database`       | Opens one database connection for each request     |
-| `errors`         | Reports bad input without repeating it             |
-| `settings`       | Reads settings and names any that are missing      |
-| `tokens`         | Creates random tokens and their hashes             |
-
-The files in `database/` create the tables, in the order of their numbers.
-
 See [usage](usage.md) for adding it to a service, and
 [contracts](contracts.md) for every request.
 
@@ -32,9 +14,8 @@ See [usage](usage.md) for adding it to a service, and
 
 Signing up emails a code, and the account can log in once the code comes back to
 `/v1/email/confirm`. Until then, signing up again with the same email replaces
-the password, so whoever owns the inbox ends up with the account. Someone who
-signs up with another person's email never gets in, because they never see the
-code.
+the password. If someone else did that before the owner of the inbox entered the
+code, the owner resets the password, which locks the other person out.
 
 A password reset also confirms the email, because its code arrives in the same
 inbox.
@@ -166,8 +147,8 @@ as with an email provider's API, through `set_email_sender` and
 
 Each request gets its own connection, which commits after the request succeeds
 and before the response is sent. A client is told of success only once its data
-is saved, and a failed request saves nothing. The one exception is a wrong
-second step, which is counted even though the request fails.
+is saved, and a failed request saves nothing. The exceptions are wrong codes and
+wrong second steps, which are counted even though the request fails.
 
 Prepared statements are off, so pooled database URLs, such as Neon's, work.
 

@@ -50,6 +50,7 @@ These need the session token. The account has the `email`, `is_admin`, whether
 | Request                    | Sends                      | Returns     |
 | -------------------------- | -------------------------- | ----------- |
 | `GET /v1/account`          | Nothing                    | The account |
+| `POST /v1/logout`          | Nothing                    | Nothing     |
 | `POST /v1/password/change` | `password`, `new_password` | Nothing     |
 | `POST /v1/email/change`    | `password`, `new_email`    | Nothing     |
 
@@ -63,7 +64,6 @@ the code went to.
 
 | Request                    | Sends                           | Returns |
 | -------------------------- | ------------------------------- | ------- |
-| `POST /v1/logout`          | Nothing                         | Nothing |
 | `POST /v1/password/forgot` | `email`                         | Nothing |
 | `POST /v1/password/reset`  | `email`, `code`, `new_password` | Nothing |
 | `POST /v1/email/resend`    | `email`                         | Nothing |
