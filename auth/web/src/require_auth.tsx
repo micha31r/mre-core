@@ -1,8 +1,8 @@
-import { Spinner } from "@heroui/react";
 import type { ReactNode } from "react";
 
 import { useAuth } from "./auth_context";
 import { AuthScreens } from "./auth_screens";
+import { Logo } from "./logo";
 
 
 export function RequireAuth({ children }: { children: ReactNode }) {
@@ -10,8 +10,12 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center p-8">
-        <Spinner />
+      <div
+        role="status"
+        aria-label="Loading"
+        className="flex min-h-dvh items-center justify-center"
+      >
+        <Logo isLoading className="size-14" />
       </div>
     );
   }

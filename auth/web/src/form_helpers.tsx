@@ -5,10 +5,11 @@ import {
   FieldError,
   Form,
   Input,
+  InputOTP,
   Label,
   TextField,
 } from "@heroui/react";
-import { useState } from "react";
+import { createContext, useContext, useId, useState } from "react";
 import type { ReactNode, SyntheticEvent } from "react";
 
 
@@ -59,7 +60,7 @@ export function ErrorAlert({ error }: { error: unknown }) {
   }
 
   return (
-    <Alert status="danger">
+    <Alert status="danger" role="alert">
       <Alert.Indicator />
       <Alert.Content>
         <Alert.Title>{message}</Alert.Title>
@@ -68,66 +69,53 @@ export function ErrorAlert({ error }: { error: unknown }) {
   );
 }
 
-export function SuccessAlert({ message }: { message: string | null }) {
-  if (message === null) {
-    return null;
+/**
+ * How often the form around a field has failed.
+ */
+export const FailureCountContext = createContext(0);
+
+export function useFormSubmit(onSubmit: (fields: FormData) => Promise<void>) {
+  const submission = useAction();
+  const [failureCount, setFailureCount] = useState(0);
+
+  function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+
+    submission.run(async () => {
+      try {
+        await onSubmit(fields);
+      } catch (error) {
+        setFailureCount((count) => count + 1);
+        throw error;
+      }
+    });
   }
 
-  return (
-    <Alert status="success">
-      <Alert.Indicator />
-      <Alert.Content>
-        <Alert.Title>{message}</Alert.Title>
-      </Alert.Content>
-    </Alert>
-  );
+  return {
+    isPending: submission.isPending,
+    error: submission.error,
+    failureCount,
+    handleSubmit,
+  };
 }
 
 type SubmitFormProps = {
   submitLabel: string;
-  submitVariant?: "primary" | "secondary" | "danger";
   onSubmit: (fields: FormData) => Promise<void>;
-  onCancel?: () => void;
   children: ReactNode;
 };
 
-/**
- * Shows the error when onSubmit fails, and empties the fields when it succeeds.
- */
-export function SubmitForm({
-  submitLabel,
-  submitVariant = "primary",
-  onSubmit,
-  onCancel,
-  children,
-}: SubmitFormProps) {
-  const submission = useAction();
-
-  function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const fields = new FormData(form);
-
-    submission.run(async () => {
-      await onSubmit(fields);
-      form.reset();
-    });
-  }
+export function SubmitForm({ submitLabel, onSubmit, children }: SubmitFormProps) {
+  const { isPending, error, failureCount, handleSubmit } = useFormSubmit(onSubmit);
 
   return (
     <Form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-      {children}
-      <ErrorAlert error={submission.error} />
-      <div className="flex gap-2">
-        <Button type="submit" variant={submitVariant} isPending={submission.isPending}>
-          {submitLabel}
-        </Button>
-        {onCancel === undefined ? null : (
-          <Button variant="ghost" onPress={onCancel}>
-            Cancel
-          </Button>
-        )}
-      </div>
+      <FailureCountContext value={failureCount}>{children}</FailureCountContext>
+      <ErrorAlert error={error} />
+      <Button fullWidth type="submit" isPending={isPending}>
+        {submitLabel}
+      </Button>
     </Form>
   );
 }
@@ -137,7 +125,6 @@ type FormTextFieldProps = {
   label: string;
   type?: "text" | "email" | "password";
   autoComplete?: string;
-  inputMode?: "text" | "numeric";
   minLength?: number;
   description?: string;
 };
@@ -147,20 +134,20 @@ export function FormTextField({
   label,
   type = "text",
   autoComplete,
-  inputMode,
   minLength,
   description,
 }: FormTextFieldProps) {
   return (
     <TextField
       isRequired
+      variant="secondary"
       name={name}
       type={type}
       autoComplete={autoComplete}
-      inputMode={inputMode}
       minLength={minLength}
     >
-      <Label>{label}</Label>
+      {/* Every one of these fields is required, so none needs a star. */}
+      <Label className="after:content-none">{label}</Label>
       <Input />
       {description === undefined ? null : <Description>{description}</Description>}
       <FieldError />
@@ -192,13 +179,44 @@ export function NewPasswordField({ label = "New password" }: { label?: string })
   );
 }
 
-export function EmailCodeField() {
+const CODE_LENGTH = 6;
+
+type SixDigitCodeFieldProps = {
+  label: string;
+  autoFocus?: boolean;
+};
+
+export function SixDigitCodeField({ label, autoFocus = false }: SixDigitCodeFieldProps) {
+  const inputId = useId();
+  const failureCount = useContext(FailureCountContext);
+
   return (
-    <FormTextField
-      name="code"
-      label="Six-digit code"
-      autoComplete="one-time-code"
-      inputMode="numeric"
-    />
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={inputId}>{label}</Label>
+      {/* A full field cannot take a new code, so the key empties it after a wrong one. */}
+      <InputOTP
+        key={failureCount}
+        autoFocus={autoFocus || failureCount > 0}
+        required
+        id={inputId}
+        name="code"
+        variant="secondary"
+        maxLength={CODE_LENGTH}
+        minLength={CODE_LENGTH}
+        autoComplete="one-time-code"
+      >
+        <InputOTP.Group className="flex-1">
+          <InputOTP.Slot index={0} />
+          <InputOTP.Slot index={1} />
+          <InputOTP.Slot index={2} />
+        </InputOTP.Group>
+        <InputOTP.Separator />
+        <InputOTP.Group className="flex-1">
+          <InputOTP.Slot index={3} />
+          <InputOTP.Slot index={4} />
+          <InputOTP.Slot index={5} />
+        </InputOTP.Group>
+      </InputOTP>
+    </div>
   );
 }

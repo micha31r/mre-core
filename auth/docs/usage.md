@@ -75,6 +75,10 @@ way](#sending-emails-another-way). Passkeys need the passkey settings, logging
 in to an app needs `PASSKEY_ORIGIN`, and the authenticator app needs `APP_NAME`.
 Any provider with SMTP works, such as Resend, Postmark or Amazon SES.
 
+To try the emails before you have a domain, set `EMAIL_FROM` to
+`onboarding@resend.dev` with a Resend API key. Resend then only sends to the
+address of your Resend account.
+
 ## Closing sign-up
 
 A service that only its developer uses, such as telemetry, does not need anyone

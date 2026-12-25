@@ -1,9 +1,9 @@
-import { Button } from "@heroui/react";
+import { Button, Link } from "@heroui/react";
 import { useState } from "react";
 
 import { apiRequest } from "./api";
 import { useAuth } from "./auth_context";
-import { ErrorAlert, SuccessAlert, useAction } from "./form_helpers";
+import { ErrorAlert, useAction } from "./form_helpers";
 import { ScreenCard } from "./screen_card";
 
 
@@ -29,9 +29,10 @@ export function AppLogin({ appName, callbackUrl }: AppLoginProps) {
 
   if (codeChallenge === null || state === null) {
     return (
-      <ScreenCard title={`Log in from ${appName}`}>
-        <p>Open {appName} on your computer and choose Log in there.</p>
-      </ScreenCard>
+      <ScreenCard
+        title={`Log in from ${appName}`}
+        description={`Open ${appName} on your computer and choose Log in there.`}
+      />
     );
   }
 
@@ -52,18 +53,24 @@ export function AppLogin({ appName, callbackUrl }: AppLoginProps) {
   return (
     <ScreenCard
       title={`Log in to ${appName}?`}
-      description={`${appName} will use the account ${account?.email}.`}
+      description={
+        isAllowed
+          ? `Go back to ${appName}. You can close this page.`
+          : `${appName} will use the account ${account?.email}.`
+      }
+      footer={
+        <>
+          Not you?
+          <Link className="text-sm" onPress={() => submission.run(logOut)}>
+            Use another account
+          </Link>
+        </>
+      }
     >
-      <SuccessAlert message={isAllowed ? `Go back to ${appName}. You can close this page.` : null} />
       <ErrorAlert error={submission.error} />
-      <div className="flex flex-wrap gap-2">
-        <Button isPending={submission.isPending} onPress={allowApp}>
-          Log in to {appName}
-        </Button>
-        <Button variant="ghost" onPress={() => submission.run(logOut)}>
-          Use another account
-        </Button>
-      </div>
+      <Button fullWidth isPending={submission.isPending} onPress={allowApp}>
+        Log in to {appName}
+      </Button>
     </ScreenCard>
   );
 }

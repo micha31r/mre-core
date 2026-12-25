@@ -1,17 +1,17 @@
-import { Button, Tabs } from "@heroui/react";
+import { Button, Link, Tabs, toast } from "@heroui/react";
 import { startAuthentication } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
 import { ApiError, apiRequest } from "./api";
 import { useAuth } from "./auth_context";
 import {
-  EmailCodeField,
   ErrorAlert,
   FormTextField,
   NewPasswordField,
+  SixDigitCodeField,
   SubmitForm,
-  SuccessAlert,
   readField,
   useAction,
 } from "./form_helpers";
@@ -86,11 +86,11 @@ export function AuthScreens() {
   return <LogInScreen notice={screen.notice} showScreen={setScreen} onLoggedIn={finishLogIn} />;
 }
 
-function BackToLogInButton({ showScreen }: { showScreen: ShowScreen }) {
+function BackToLogInLink({ showScreen }: { showScreen: ShowScreen }) {
   return (
-    <Button variant="ghost" onPress={() => showScreen(logInScreen)}>
+    <Link className="text-sm" onPress={() => showScreen(logInScreen)}>
       Back to log in
-    </Button>
+    </Link>
   );
 }
 
@@ -101,6 +101,7 @@ type LogInScreenProps = {
 };
 
 function LogInScreen({ notice, showScreen, onLoggedIn }: LogInScreenProps) {
+  const { appName } = useAuth();
   const [isSignUpOpen, setIsSignUpOpen] = useState(true);
 
   useEffect(() => {
@@ -141,8 +142,22 @@ function LogInScreen({ notice, showScreen, onLoggedIn }: LogInScreenProps) {
   }
 
   return (
-    <ScreenCard title="Log in">
-      <SuccessAlert message={notice} />
+    <ScreenCard
+      title={`Log in to ${appName}`}
+      description={notice ?? undefined}
+      footer={
+        isSignUpOpen ? (
+          <>
+            New here?
+            <Link className="text-sm" onPress={() => showScreen({ name: "sign_up" })}>
+              Create an account
+            </Link>
+          </>
+        ) : (
+          "Sign-up is closed."
+        )
+      }
+    >
       <SubmitForm submitLabel="Log in" onSubmit={logIn}>
         <FormTextField name="email" label="Email" type="email" autoComplete="email" />
         <FormTextField
@@ -152,18 +167,12 @@ function LogInScreen({ notice, showScreen, onLoggedIn }: LogInScreenProps) {
           autoComplete="current-password"
         />
       </SubmitForm>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="ghost"
-          isDisabled={!isSignUpOpen}
-          onPress={() => showScreen({ name: "sign_up" })}
-        >
-          {isSignUpOpen ? "Create an account" : "Sign-up is closed"}
-        </Button>
-        <Button variant="ghost" onPress={() => showScreen({ name: "forgot_password" })}>
-          Forgot password?
-        </Button>
-      </div>
+      <Link
+        className="self-center text-sm"
+        onPress={() => showScreen({ name: "forgot_password" })}
+      >
+        Forgot password?
+      </Link>
     </ScreenCard>
   );
 }
@@ -177,12 +186,14 @@ function SignUpScreen({ showScreen }: { showScreen: ShowScreen }) {
   }
 
   return (
-    <ScreenCard title="Create an account">
+    <ScreenCard
+      title="Create an account"
+      footer={<BackToLogInLink showScreen={showScreen} />}
+    >
       <SubmitForm submitLabel="Create account" onSubmit={signUp}>
         <FormTextField name="email" label="Email" type="email" autoComplete="email" />
         <NewPasswordField label="Password" />
       </SubmitForm>
-      <BackToLogInButton showScreen={showScreen} />
     </ScreenCard>
   );
 }
@@ -194,17 +205,15 @@ type ConfirmEmailScreenProps = {
 
 function ConfirmEmailScreen({ email, showScreen }: ConfirmEmailScreenProps) {
   const resending = useAction();
-  const [resendNotice, setResendNotice] = useState<string | null>(null);
+  const [newCodeCount, setNewCodeCount] = useState(0);
 
   function sendNewCode() {
-    setResendNotice(null);
-
     resending.run(async () => {
       await apiRequest("POST", "/v1/email/resend", { email });
-      setResendNotice(
-        "If a new code can be sent, it is on its way. " +
-          "Codes go out at most once a minute and 5 times a day.",
-      );
+      setNewCodeCount((count) => count + 1);
+      toast("If a new code can be sent, it is on its way.", {
+        description: "Codes go out at most once a minute and 5 times a day.",
+      });
     });
   }
 
@@ -215,18 +224,22 @@ function ConfirmEmailScreen({ email, showScreen }: ConfirmEmailScreenProps) {
   }
 
   return (
-    <ScreenCard title="Confirm your email" description={`We sent a six-digit code to ${email}.`}>
-      <SubmitForm submitLabel="Confirm email" onSubmit={confirmEmail}>
-        <EmailCodeField />
+    <ScreenCard
+      title="Confirm your email"
+      description={`We sent a six-digit code to ${email}.`}
+      footer={<BackToLogInLink showScreen={showScreen} />}
+    >
+      {/* The key empties the form for the new code. */}
+      <SubmitForm key={newCodeCount} submitLabel="Confirm email" onSubmit={confirmEmail}>
+        <SixDigitCodeField autoFocus label="Six-digit code" />
       </SubmitForm>
-      <ErrorAlert error={resending.error} />
-      <SuccessAlert message={resendNotice} />
-      <div className="flex flex-wrap gap-2">
-        <Button variant="ghost" isPending={resending.isPending} onPress={sendNewCode}>
+      <p className="text-center text-sm text-muted">
+        No email yet?{" "}
+        <Link className="text-sm" isDisabled={resending.isPending} onPress={sendNewCode}>
           Send a new code
-        </Button>
-        <BackToLogInButton showScreen={showScreen} />
-      </div>
+        </Link>
+      </p>
+      <ErrorAlert error={resending.error} />
     </ScreenCard>
   );
 }
@@ -248,7 +261,11 @@ function SecondStepScreen({
   const hasTotp = methods.includes("totp");
 
   return (
-    <ScreenCard title="Second step" description="Finish logging in with one of these.">
+    <ScreenCard
+      title="Second step"
+      description="Finish logging in with one of these."
+      footer={<BackToLogInLink showScreen={showScreen} />}
+    >
       <Tabs>
         <Tabs.ListContainer>
           <Tabs.List aria-label="Second step">
@@ -260,7 +277,7 @@ function SecondStepScreen({
             ) : null}
             {hasTotp ? (
               <Tabs.Tab id="totp">
-                Authenticator app
+                Authenticator
                 <Tabs.Indicator />
               </Tabs.Tab>
             ) : null}
@@ -271,30 +288,35 @@ function SecondStepScreen({
           </Tabs.List>
         </Tabs.ListContainer>
         {hasPasskey ? (
-          <Tabs.Panel className="pt-4" id="passkey">
+          <Tabs.Panel className="px-0 pt-4 pb-0" id="passkey">
             <PasskeyLogIn twoFactorToken={twoFactorToken} onLoggedIn={onLoggedIn} />
           </Tabs.Panel>
         ) : null}
         {hasTotp ? (
-          <Tabs.Panel className="pt-4" id="totp">
+          <Tabs.Panel className="px-0 pt-4 pb-0" id="totp">
             <CodeLogIn
               path="/v1/login/totp"
-              label="Code from your authenticator app"
               twoFactorToken={twoFactorToken}
               onLoggedIn={onLoggedIn}
-            />
+            >
+              <SixDigitCodeField label="Code from your authenticator app" />
+            </CodeLogIn>
           </Tabs.Panel>
         ) : null}
-        <Tabs.Panel className="pt-4" id="recovery_code">
+        <Tabs.Panel className="px-0 pt-4 pb-0" id="recovery_code">
           <CodeLogIn
             path="/v1/login/recovery_code"
-            label="One of your saved recovery codes"
             twoFactorToken={twoFactorToken}
             onLoggedIn={onLoggedIn}
-          />
+          >
+            <FormTextField
+              name="code"
+              label="One of your saved recovery codes"
+              autoComplete="one-time-code"
+            />
+          </CodeLogIn>
         </Tabs.Panel>
       </Tabs>
-      <BackToLogInButton showScreen={showScreen} />
     </ScreenCard>
   );
 }
@@ -326,7 +348,7 @@ function PasskeyLogIn({ twoFactorToken, onLoggedIn }: PasskeyLogInProps) {
   return (
     <div className="flex flex-col gap-4">
       <ErrorAlert error={loggingIn.error} />
-      <Button isPending={loggingIn.isPending} onPress={logInWithPasskey}>
+      <Button fullWidth isPending={loggingIn.isPending} onPress={logInWithPasskey}>
         Use your passkey
       </Button>
     </div>
@@ -335,12 +357,12 @@ function PasskeyLogIn({ twoFactorToken, onLoggedIn }: PasskeyLogInProps) {
 
 type CodeLogInProps = {
   path: string;
-  label: string;
   twoFactorToken: string;
   onLoggedIn: () => Promise<void>;
+  children: ReactNode;
 };
 
-function CodeLogIn({ path, label, twoFactorToken, onLoggedIn }: CodeLogInProps) {
+function CodeLogIn({ path, twoFactorToken, onLoggedIn, children }: CodeLogInProps) {
   async function logInWithCode(fields: FormData) {
     await apiRequest("POST", path, {
       two_factor_token: twoFactorToken,
@@ -351,7 +373,7 @@ function CodeLogIn({ path, label, twoFactorToken, onLoggedIn }: CodeLogInProps) 
 
   return (
     <SubmitForm submitLabel="Log in" onSubmit={logInWithCode}>
-      <FormTextField name="code" label={label} autoComplete="one-time-code" />
+      {children}
     </SubmitForm>
   );
 }
@@ -367,11 +389,11 @@ function ForgotPasswordScreen({ showScreen }: { showScreen: ShowScreen }) {
     <ScreenCard
       title="Reset your password"
       description="We will email you a code to set a new password."
+      footer={<BackToLogInLink showScreen={showScreen} />}
     >
       <SubmitForm submitLabel="Send code" onSubmit={sendCode}>
         <FormTextField name="email" label="Email" type="email" autoComplete="email" />
       </SubmitForm>
-      <BackToLogInButton showScreen={showScreen} />
     </ScreenCard>
   );
 }
@@ -398,12 +420,12 @@ function ResetPasswordScreen({ email, showScreen }: ResetPasswordScreenProps) {
         `If ${email} has an account, we sent it a code. ` +
         "Use the newest one, which works for a day."
       }
+      footer={<BackToLogInLink showScreen={showScreen} />}
     >
       <SubmitForm submitLabel="Set password" onSubmit={resetPassword}>
         <FormTextField name="code" label="Code from the email" autoComplete="one-time-code" />
         <NewPasswordField />
       </SubmitForm>
-      <BackToLogInButton showScreen={showScreen} />
     </ScreenCard>
   );
 }

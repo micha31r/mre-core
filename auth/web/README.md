@@ -2,40 +2,56 @@
 
 React screens for the auth library in `auth/lib`: logging in, signing up,
 the second step, password resets and account settings. They use HeroUI v3
-with its default look. The package is TypeScript source with no build step,
-so the app's bundler compiles it.
+in neutral gray, and follow the light or dark setting of the computer. The
+package is TypeScript source with no build step, so the app's bundler compiles
+it.
 
 ## What it exports
 
 | Name              | What it is                                              |
 | ----------------- | ------------------------------------------------------- |
 | `AuthProvider`    | Loads the account from `/v1/account` and shares it      |
-| `useAuth`         | `account`, `isLoading`, `refreshAccount` and `logOut`   |
+| `useAuth`         | The account and the app's name, and `logOut`            |
 | `RequireAuth`     | The login screens when logged out, else its children    |
-| `AccountSettings` | Password, email, second steps and logging out           |
+| `AppShell`        | The page around the app, with a sidebar of its sections |
+| `PageHeader`      | A page's title, description and main button             |
+| `AccountSettings` | Email, password and second steps, `AppShell` has it     |
 | `AppLogin`        | Asks whether an app may use the account                 |
+| `FormDialog`      | A button, and the form that it opens in a dialog        |
 | `apiRequest`      | A same-origin JSON or `FormData` request to the backend |
 | `ApiError`        | What `apiRequest` throws, with `status` and `message`   |
 | `Account`         | The type of what `/v1/account` returns                  |
-| `SubmitForm`      | A form that shows its error and empties its fields      |
 | `readField`       | Reads one text field of a submitted form                |
 | `useAction`       | Runs a request, with its `isPending` and `error`        |
 | `ErrorAlert`      | Shows an error, or nothing                              |
-| `SuccessAlert`    | Shows a message, or nothing                             |
 
 ```tsx
-import { AccountSettings, AuthProvider, RequireAuth } from "@mre/auth-web";
+import { FileText } from "@gravity-ui/icons";
+import { AppShell, AuthProvider, RequireAuth } from "@mre/auth-web";
 import { createRoot } from "react-dom/client";
 
+import { NotesPage } from "./notes_page";
+
+
+const sections = [
+  {
+    id: "notes",
+    label: "Notes",
+    icon: <FileText />,
+    content: <NotesPage />,
+  },
+];
 
 createRoot(document.getElementById("root")!).render(
-  <AuthProvider>
+  <AuthProvider appName="Notes">
     <RequireAuth>
-      <AccountSettings />
+      <AppShell sections={sections} />
     </RequireAuth>
   </AuthProvider>,
 );
 ```
+
+`AuthProvider` also shows the notices that you send with HeroUI's `toast`.
 
 ## Logging in to an app
 
@@ -56,7 +72,8 @@ Add it to the app's `package.json`, with the packages it uses:
 
 ```bash
 npm install react react-dom @heroui/react @heroui/styles \
-  @simplewebauthn/browser qrcode.react
+  @gravity-ui/icons @fontsource-variable/inter @simplewebauthn/browser \
+  qrcode.react
 ```
 
 npm links the folder, so the library's imports must resolve from the app's
@@ -68,6 +85,7 @@ resolve: {
   dedupe: [
     "react",
     "react-dom",
+    "@gravity-ui/icons",
     "@heroui/react",
     "@simplewebauthn/browser",
     "qrcode.react",
@@ -75,14 +93,20 @@ resolve: {
 },
 ```
 
-Tailwind only builds the classes it finds, so point it at the library in the
-app's CSS file. The `@source` path is relative to that file, here
-`src/index.css`:
+In the app's CSS file, import the font and the theme. To change the colours, set
+HeroUI's variables after them:
 
 ```css
 @import "tailwindcss";
 @import "@heroui/styles";
-@source "../../../auth/web/src";
+@import "@fontsource-variable/inter";
+@import "@mre/auth-web/theme.css";
+```
+
+In `index.html`, give the page HeroUI's background and text colours:
+
+```html
+<body class="bg-background text-foreground">
 ```
 
 ## Forwarding requests

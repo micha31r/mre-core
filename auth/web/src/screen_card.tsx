@@ -1,23 +1,40 @@
-import { Card } from "@heroui/react";
+import { Card, Typography } from "@heroui/react";
 import type { ReactNode } from "react";
+
+import { Logo } from "./logo";
 
 
 type ScreenCardProps = {
   title: string;
   description?: string;
-  children: ReactNode;
+
+  // The last line of the card, such as a link to another screen.
+  footer?: ReactNode;
+  children?: ReactNode;
 };
 
-export function ScreenCard({ title, description, children }: ScreenCardProps) {
+export function ScreenCard({ title, description, footer, children }: ScreenCardProps) {
   return (
-    <div className="flex justify-center p-4">
-      <Card className="w-full max-w-md">
-        <Card.Header>
-          <Card.Title>{title}</Card.Title>
-          {description === undefined ? null : <Card.Description>{description}</Card.Description>}
+    <main className="flex min-h-dvh items-center justify-center p-4">
+      <Card className="w-full max-w-sm gap-6 p-6">
+        <Card.Header className="items-center gap-1 text-center">
+          <Logo className="mb-4 size-10" />
+          <Typography type="h1" align="center" className="text-lg">
+            {title}
+          </Typography>
+          {description === undefined ? null : (
+            <Card.Description className="max-w-full wrap-break-word">
+              {description}
+            </Card.Description>
+          )}
         </Card.Header>
-        <Card.Content className="flex flex-col gap-4">{children}</Card.Content>
+        {children === undefined ? null : (
+          <Card.Content className="gap-4">{children}</Card.Content>
+        )}
+        {footer === undefined ? null : (
+          <Card.Footer className="justify-center gap-1 text-sm text-muted">{footer}</Card.Footer>
+        )}
       </Card>
-    </div>
+    </main>
   );
 }

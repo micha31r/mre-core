@@ -1,3 +1,4 @@
+import { Toast, useTheme } from "@heroui/react";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -6,6 +7,7 @@ import type { Account } from "./api";
 
 
 type AuthState = {
+  appName: string;
   account: Account | null;
   isLoading: boolean;
   refreshAccount: () => Promise<Account | null>;
@@ -18,7 +20,15 @@ function isLoggedOutError(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401;
 }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+type AuthProviderProps = {
+  appName: string;
+  children: ReactNode;
+};
+
+export function AuthProvider({ appName, children }: AuthProviderProps) {
+  // Follows the light or dark setting of the computer.
+  useTheme();
+
   const [account, setAccount] = useState<Account | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -70,13 +80,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshAccount]);
 
   const authState: AuthState = {
+    appName,
     account,
     isLoading,
     refreshAccount,
     logOut,
   };
 
-  return <AuthContext value={authState}>{children}</AuthContext>;
+  return (
+    <AuthContext value={authState}>
+      <Toast.Provider />
+      {children}
+    </AuthContext>
+  );
 }
 
 export function useAuth(): AuthState {
