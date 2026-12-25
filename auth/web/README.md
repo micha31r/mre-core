@@ -99,17 +99,17 @@ server: {
 },
 ```
 
-In production, use a rewrite in the app's `vercel.json`:
+In production, use a rewrite, such as in the app's `vercel.ts`:
 
-```json
-{
-  "rewrites": [
+```ts
+export const config = {
+  rewrites: [
     {
-      "source": "/v1/:path*",
-      "destination": "https://api.example.com/v1/:path*"
-    }
-  ]
-}
+      source: "/v1/:path*",
+      destination: `${process.env.BACKEND_URL}/v1/:path*`,
+    },
+  ],
+};
 ```
 
 ## Sessions
