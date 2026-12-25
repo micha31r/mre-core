@@ -21,6 +21,7 @@ from `totp` and `passkey`.
 
 | Request                         | Sends               | Returns         |
 | ------------------------------- | ------------------- | --------------- |
+| `GET /v1/signup`                | Nothing             | If it is `open` |
 | `POST /v1/signup`               | `email`, `password` | Nothing         |
 | `POST /v1/login`                | `email`, `password` | A login result  |
 | `POST /v1/login/totp`           | `code`              | `session_token` |
@@ -94,7 +95,7 @@ a new passkey also returns its `id` and `name`.
 | ---------------- | ---------------------------------------------------- |
 | `email`          | Up to 254 characters, one account per address        |
 | `password`       | At least 12 characters for a new one                 |
-| `code`           | Six digits, or a recovery code to log in             |
+| `code`           | Six digits, or a reset or recovery code              |
 | `code_verifier`  | A long random text that the app keeps to itself      |
 | `code_challenge` | Its SHA-256 hash, in base64url without padding       |
 | `state`          | A random text that the app checks when it comes back |
@@ -103,23 +104,25 @@ a new passkey also returns its `id` and `name`.
 | Passkey options  | What to pass to `navigator.credentials`, as JSON     |
 | `recovery_codes` | 10 codes, shown once, or none if some are left       |
 
-Emails are compared in any case, and recovery codes with or without dashes.
+Emails are compared in any case, and reset and recovery codes also with or
+without dashes.
 
 ## Errors
 
 | Status | When it is returned                                                |
 | ------ | ------------------------------------------------------------------ |
 | `401`  | A wrong email, password, code or second step                       |
-| `403`  | Wrong password, unconfirmed email, not an admin, or sign-up closed |
+| `403`  | Wrong password, unconfirmed email, not an admin, sign-up closed    |
 | `404`  | You have no passkey with this ID                                   |
 | `409`  | The email is taken, or the change is already made                  |
 | `422`  | The input breaks a rule, or a passkey does not match               |
-| `429`  | Too many wrong second steps, or codes asked for too often          |
+| `429`  | Too many wrong passwords or steps, codes or sign-ups               |
 | `502`  | The email could not be sent                                        |
 | `503`  | A setting this request needs is missing                            |
 
 Each of these has a `detail` that says what is wrong. A `401` also comes back
-when a session or a login has ended.
+when a session or a login has ended, and a `403` when another website sent the
+request.
 
 ## Modules
 

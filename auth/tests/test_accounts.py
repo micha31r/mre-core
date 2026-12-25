@@ -1,5 +1,6 @@
 from conftest import PASSWORD, app, read_code
 from fastapi.testclient import TestClient
+import mre_auth.accounts
 
 
 def test_a_session_lasts_until_log_out(client):
@@ -60,7 +61,9 @@ def test_the_owner_of_an_email_can_take_back_an_unconfirmed_account(client, data
 
 def test_sign_up_can_be_closed(client, monkeypatch):
     client.create_account("jason@example.com")
+    assert client.send("GET", "/v1/signup").json() == {"open": True}
     monkeypatch.setenv("SIGN_UP", "closed")
+    assert client.send("GET", "/v1/signup").json() == {"open": False}
 
     response = client.sign_up("alice@example.com")
     assert response.status_code == 403
@@ -89,6 +92,32 @@ def test_a_failed_log_in_does_not_show_which_emails_exist(client):
     assert wrong_password.status_code == 401
     assert unknown_email.status_code == 401
     assert wrong_password.json() == unknown_email.json()
+
+
+def test_wrong_passwords_are_limited(client, sent_emails, monkeypatch):
+    monkeypatch.setattr(mre_auth.accounts, "MOST_WRONG_PASSWORDS_PER_HOUR", 5)
+    session_token = client.log_in_as_new_account("jason@example.com")
+    client.create_account("alice@example.com")
+
+    # Emails without an account get the same answers.
+    for email in ("Jason@example.com", "nobody@example.com"):
+        statuses = [client.log_in(email, "wrong password").status_code for _ in range(6)]
+        assert statuses == [401] * 5 + [429]
+
+    # The limit also covers guessing with a stolen session.
+    body = {"password": PASSWORD}
+    assert client.send("POST", "/v1/totp/setup", session_token, json=body).status_code == 429
+    assert client.log_in("alice@example.com").status_code == 200
+
+    # A reset lets the owner back in.
+    client.send("POST", "/v1/password/forgot", json={"email": "jason@example.com"})
+    reset = {
+        "email": "jason@example.com",
+        "code": read_code(sent_emails),
+        "new_password": PASSWORD,
+    }
+    assert client.send("POST", "/v1/password/reset", json=reset).status_code == 204
+    assert client.log_in("jason@example.com").status_code == 200
 
 
 def test_passwords_and_tokens_are_not_stored(client, database):
@@ -145,6 +174,12 @@ def test_browsers_stay_logged_in_with_a_cookie(client):
 
     # The browser sends the cookie on its own, with no Authorization header.
     assert browser.get("/account_id").status_code == 200
+
+    # It also does for a page on a sibling subdomain, which is refused.
+    sibling = {"Sec-Fetch-Site": "same-site"}
+    assert browser.get("/account_id", headers=sibling).status_code == 403
+    website = {"Sec-Fetch-Site": "same-origin"}
+    assert browser.get("/account_id", headers=website).status_code == 200
 
     assert browser.post("/v1/logout").status_code == 204
     assert browser.get("/account_id").status_code == 401

@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
 from conftest import read_code
+from mre_auth import accounts
 from test_two_factor import start_log_in, turn_on_totp
 
 
@@ -33,6 +34,30 @@ def test_a_login_checks_five_guesses(client, database):
 
     failures = database.execute("SELECT count(*) FROM second_step_failures").fetchone()[0]
     assert failures == 5
+
+
+def test_wrong_passwords_are_counted_one_at_a_time(client, monkeypatch):
+    monkeypatch.setattr(accounts, "MOST_WRONG_PASSWORDS_PER_HOUR", 5)
+    client.create_account("jason@example.com")
+    credentials = {
+        "email": "jason@example.com",
+        "password": "wrong password",
+    }
+    statuses = send_at_once(client, "/v1/login", credentials)
+    assert statuses.count(401) == 5
+    assert statuses.count(429) == 10
+
+
+def test_a_reset_code_works_once(client, sent_emails):
+    client.create_account("jason@example.com")
+    client.send("POST", "/v1/password/forgot", json={"email": "jason@example.com"})
+    body = {
+        "email": "jason@example.com",
+        "code": read_code(sent_emails),
+        "new_password": "another long password",
+    }
+    statuses = send_at_once(client, "/v1/password/reset", body)
+    assert statuses.count(204) == 1
 
 
 def test_one_reset_email_goes_out(client, sent_emails):

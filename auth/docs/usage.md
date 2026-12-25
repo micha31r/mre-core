@@ -55,18 +55,19 @@ for file in sorted(tables, key=lambda file: file.name):
 Set only the settings of the features the service uses. A request that needs a
 missing one returns a `503` that names it.
 
-| Environment variable | What it is for                                      |
-| -------------------- | --------------------------------------------------- |
-| `DATABASE_URL`       | The Postgres database, always needed                |
-| `APP_NAME`           | The name in emails, authenticator apps and passkeys |
-| `EMAIL_FROM`         | The sender, such as `Notes <hi@example.com>`        |
-| `SMTP_HOST`          | The email provider's SMTP server                    |
-| `SMTP_PORT`          | Its port, usually `587`                             |
-| `SMTP_USERNAME`      | The login for the SMTP server                       |
-| `SMTP_PASSWORD`      | The password or API key for the SMTP server         |
-| `PASSKEY_RP_ID`      | The website's domain, such as `example.com`         |
-| `PASSKEY_ORIGIN`     | Its address, such as `https://example.com`          |
-| `SIGN_UP`            | `open`, the default, or `closed`                    |
+| Environment variable   | What it is for                                      |
+| ---------------------- | --------------------------------------------------- |
+| `DATABASE_URL`         | The Postgres database, always needed                |
+| `APP_NAME`             | The name in emails, authenticator apps and passkeys |
+| `EMAIL_FROM`           | The sender, such as `Notes <hi@example.com>`        |
+| `SMTP_HOST`            | The email provider's SMTP server                    |
+| `SMTP_PORT`            | Its port, usually `587`                             |
+| `SMTP_USERNAME`        | The login for the SMTP server                       |
+| `SMTP_PASSWORD`        | The password or API key for the SMTP server         |
+| `PASSKEY_RP_ID`        | The website's domain, such as `example.com`         |
+| `PASSKEY_ORIGIN`       | Its address, such as `https://example.com`          |
+| `SIGN_UP`              | `open`, the default, or `closed`                    |
+| `DAILY_SIGN_UP_EMAILS` | Confirmation emails a day, `100` by default         |
 
 Signing up, password resets and email changes need the email settings and
 `APP_NAME`, unless the app [sends emails another
@@ -78,8 +79,9 @@ Any provider with SMTP works, such as Resend, Postmark or Amazon SES.
 
 A service that only its developer uses, such as telemetry, does not need anyone
 else to sign up. Sign up yourself, confirm your email, then set `SIGN_UP` to
-`closed`. New sign-ups then get `403`, while existing accounts keep working. Any
-value other than `open` also closes sign-up, so a typo keeps it closed.
+`closed`. The login screen then says so and new sign-ups get `403`, while
+existing accounts keep working. Any value other than `open` also closes sign-up,
+so a typo keeps it closed.
 
 ## Building the login screens
 

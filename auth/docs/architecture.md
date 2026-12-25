@@ -48,16 +48,19 @@ The session token comes back in the response, and also in a `__Host-session`
 cookie for browsers. The cookie is `HttpOnly`, so page scripts cannot read it,
 and `SameSite=Strict`, so other websites cannot make the browser send it. The
 `__Host-` prefix makes browsers refuse a cookie of that name set by any other
-host, such as a sibling subdomain. Apps and
-scripts send the token as `Authorization: Bearer <token>` instead.
+host, such as a sibling subdomain. A request that a page on a sibling subdomain
+sends with the cookie is refused too. Apps and scripts send the token as
+`Authorization: Bearer <token>` instead.
 
 | Rule                                   | Why                               |
 | -------------------------------------- | --------------------------------- |
 | Sessions last 30 days                  | A stolen token stops working      |
+| 100 wrong passwords an hour            | A password cannot be guessed      |
 | A login ends after 5 wrong steps       | Six digits cannot be guessed      |
 | 10 wrong second steps an hour          | New logins give no more guesses   |
-| An email code ends after 5 wrong tries | Six digits cannot be guessed      |
-| 5 email codes a day for each purpose   | Inboxes and the quota stay safe   |
+| Six email digits end after 5 tries     | They cannot be guessed            |
+| 5 email codes a day for each purpose   | Nobody can flood an inbox         |
+| 100 sign-up emails a day, a setting    | Strangers cannot use up the quota |
 | Each authenticator code works once     | A seen code cannot be reused      |
 | Each recovery code works once          | A used code cannot be reused      |
 | Unknown emails are as slow             | The time does not reveal accounts |
@@ -131,13 +134,22 @@ its owner out.
 | Reset password  | Every session ends, two-factor stays on |
 | Change email    | The new address changes once confirmed  |
 
-Reset and confirmation codes are six digits, go out by email, and come back with
-the email they were sent to. Each works once, within 15 minutes, and stops
-working after 5 wrong tries. Asking again replaces it. An account gets a code at
-most once a minute and 5 times a day for each purpose.
+Reset and confirmation codes go out by email, and come back with the email they
+were sent to. Each works once, and asking again replaces it. An account gets a
+code at most once a minute and 5 times a day for each purpose.
 
-Guesses and requests for a code lock the account's row, so ones sent at once are
-counted one at a time.
+| Code         | What it is            | How long it works                  |
+| ------------ | --------------------- | ---------------------------------- |
+| Confirmation | Six digits            | 15 minutes, or until 5 wrong tries |
+| Reset        | 16 letters and digits | A day, however many wrong tries    |
+
+Nobody can guess a reset code, so wrong tries do not end it. It works for a day,
+so someone who asks for all 5 cannot lock the owner out: the newest one in the
+inbox still works. A reset also starts the count of wrong passwords again.
+
+Wrong passwords are counted by email, whether or not it has an account, so the
+limit does not show which emails have one. Guesses with the same email or login
+wait for each other, so ones sent at once are counted one at a time.
 
 Emails go out by SMTP, with a default text. A service can replace either, such
 as with an email provider's API, through `set_email_sender` and
@@ -147,8 +159,9 @@ as with an email provider's API, through `set_email_sender` and
 
 Each request gets its own connection, which commits after the request succeeds
 and before the response is sent. A client is told of success only once its data
-is saved, and a failed request saves nothing. The exceptions are wrong codes and
-wrong second steps, which are counted even though the request fails.
+is saved, and a failed request saves nothing. The exceptions are wrong
+passwords, codes and second steps, which are counted even though the request
+fails.
 
 Prepared statements are off, so pooled database URLs, such as Neon's, work.
 

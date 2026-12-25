@@ -141,7 +141,7 @@ def test_smtp_errors_become_email_not_sent_errors(monkeypatch):
         emails.send_email_with_smtp("jason@example.com", "Subject", "Text")
 
 
-def test_codes_are_six_digits_and_need_the_right_email(client, sent_emails):
+def test_confirmation_codes_are_six_digits_and_need_the_right_email(client, sent_emails):
     client.sign_up("jason@example.com")
     client.sign_up("alice@example.com")
     code = read_code(sent_emails)
@@ -201,6 +201,42 @@ def test_an_account_gets_five_reset_codes_a_day(client, sent_emails, database):
 
     reset_emails = [email for email in sent_emails if email[1].startswith("Reset")]
     assert len(reset_emails) == 5
+
+
+def test_nobody_can_block_a_password_reset(client, sent_emails, database):
+    client.create_account("jason@example.com")
+
+    # Someone uses up the owner's codes for the day and guesses at the last one.
+    for _ in range(6):
+        client.send("POST", "/v1/password/forgot", json={"email": "jason@example.com"})
+        database.execute("UPDATE email_codes SET created_at = now() - interval '2 minutes'")
+
+    body = {
+        "email": "jason@example.com",
+        "code": "000000",
+        "new_password": NEW_PASSWORD,
+    }
+
+    for _ in range(10):
+        assert client.send("POST", "/v1/password/reset", json=body).status_code == 401
+
+    # The newest code in the owner's inbox still works, however they type it.
+    body["code"] = read_code(sent_emails).replace("-", " ").upper()
+    assert client.send("POST", "/v1/password/reset", json=body).status_code == 204
+
+
+def test_sign_up_emails_are_limited(client, sent_emails, monkeypatch):
+    monkeypatch.setenv("DAILY_SIGN_UP_EMAILS", "2")
+    client.create_account("jason@example.com")
+    client.sign_up("alice@example.com")
+
+    assert client.sign_up("bob@example.com").status_code == 429
+    resend = {"email": "alice@example.com"}
+    assert client.send("POST", "/v1/email/resend", json=resend).status_code == 429
+
+    # Existing accounts can still reset their password.
+    client.send("POST", "/v1/password/forgot", json={"email": "jason@example.com"})
+    assert len(sent_emails) == 3
 
 
 def test_a_new_confirmation_code_can_be_requested(client, sent_emails, database):

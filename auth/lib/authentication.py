@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Cookie, Depends, HTTPException
+from fastapi import Cookie, Depends, Header, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from mre_auth import accounts
@@ -22,13 +22,22 @@ SESSION_COOKIE = "__Host-session"
 SessionCookie = Annotated[str | None, Cookie(alias=SESSION_COOKIE)]
 
 
-def read_bearer_token(credentials: BearerCredentials, session_cookie: SessionCookie = None) -> str:
+def read_bearer_token(
+    credentials: BearerCredentials,
+    session_cookie: SessionCookie = None,
+    sec_fetch_site: Annotated[str | None, Header()] = None,
+) -> str:
     """
     Return the key from the Authorization header, or else the session cookie.
     """
 
     if credentials is not None:
         return credentials.credentials
+
+    # Browsers also send the cookie with requests from sibling subdomains, and say
+    # where a request comes from in this header.
+    if session_cookie and sec_fetch_site in ("same-site", "cross-site"):
+        raise HTTPException(403, "This request came from another website.")
 
     if session_cookie:
         return session_cookie

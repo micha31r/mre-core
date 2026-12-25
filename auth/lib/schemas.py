@@ -21,6 +21,10 @@ class SignUpRequest(BaseModel):
     password: NewPassword
 
 
+class SignUpStatus(BaseModel):
+    open: bool
+
+
 class LogInRequest(BaseModel):
     email: Text
     password: Text

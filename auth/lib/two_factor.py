@@ -1,4 +1,4 @@
-import hmac, secrets, time
+import hmac, time
 from dataclasses import dataclass
 from datetime import timedelta
 from uuid import UUID
@@ -9,7 +9,7 @@ from pyotp import random_base32
 from pyotp.totp import TOTP
 
 from mre_auth.settings import require_setting
-from mre_auth.tokens import create_token, hash_token
+from mre_auth.tokens import create_code, create_token, hash_code, hash_token
 
 
 PENDING_LOGIN_LIFETIME = timedelta(minutes=5)
@@ -20,7 +20,6 @@ MOST_FAILED_ATTEMPTS = 5
 MOST_FAILURES_PER_HOUR = 10
 
 RECOVERY_CODE_COUNT = 10
-RECOVERY_CODE_ALPHABET = "abcdefghijklmnopqrstuvwxyz234567"
 
 
 @dataclass
@@ -61,6 +60,10 @@ def list_methods(connection: Connection[DictRow], account_id: UUID) -> list[str]
 def start_pending_login(connection: Connection[DictRow], account_id: UUID) -> str:
     token = create_token()
 
+    connection.execute(
+        "DELETE FROM pending_logins WHERE account_id = %s AND expires_at <= now()",
+        [account_id],
+    )
     connection.execute(
         """
         INSERT INTO pending_logins (token_hash, account_id, expires_at)
@@ -230,15 +233,13 @@ def create_recovery_codes(connection: Connection[DictRow], account_id: UUID) -> 
     codes = []
 
     for _ in range(RECOVERY_CODE_COUNT):
-        characters = "".join(secrets.choice(RECOVERY_CODE_ALPHABET) for _ in range(16))
-        groups = [characters[index : index + 4] for index in range(0, 16, 4)]
-        code = "-".join(groups)
+        code = create_code()
         codes.append(code)
 
         connection.execute(
             "INSERT INTO recovery_codes (code_hash, account_id) VALUES (%s, %s)",
             [
-                _hash_recovery_code(code),
+                hash_code(code),
                 account_id,
             ],
         )
@@ -262,7 +263,7 @@ def use_recovery_code(connection: Connection[DictRow], account_id: UUID, code: s
     result = connection.execute(
         "DELETE FROM recovery_codes WHERE code_hash = %s AND account_id = %s",
         [
-            _hash_recovery_code(code),
+            hash_code(code),
             account_id,
         ],
     )
@@ -288,12 +289,6 @@ def delete_recovery_codes_if_off(connection: Connection[DictRow], account_id: UU
 
     if not list_methods(connection, account_id):
         connection.execute("DELETE FROM recovery_codes WHERE account_id = %s", [account_id])
-
-
-def _hash_recovery_code(code: str) -> bytes:
-    # Accepts the code with or without dashes and spaces, in any case.
-    characters = code.replace("-", "").replace(" ", "").lower()
-    return hash_token(characters)
 
 
 def _use_totp_code(

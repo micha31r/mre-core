@@ -38,6 +38,7 @@ from mre_auth.schemas import (
     ResendCodeRequest,
     ResetPasswordRequest,
     SignUpRequest,
+    SignUpStatus,
     TotpEnableRequest,
     TotpSetUp,
 )
@@ -48,14 +49,31 @@ from mre_auth.two_factor import PendingLogin
 router = APIRouter()
 
 
+def limit_wrong_passwords(connection: Connection[DictRow], email: str) -> None:
+
+    if accounts.has_too_many_wrong_passwords(connection, email):
+        message = "Too many wrong passwords. Reset your password, or try again in an hour."
+        raise HTTPException(429, message)
+
+
 def require_password(connection: Connection[DictRow], account_id: UUID, password: str) -> None:
     """
     Refuse the request unless the password is right. Every change to how an
     account signs in asks for it, so a stolen session token cannot take over.
     """
+    email = accounts.find_email(connection, account_id)
+    limit_wrong_passwords(connection, email)
 
     if not accounts.check_password(connection, account_id, password):
+        accounts.record_wrong_password(connection, email)
         raise HTTPException(403, "The password is wrong.")
+
+
+def limit_sign_up_emails(connection: Connection[DictRow]) -> None:
+
+    if emails.has_sent_most_sign_up_emails(connection):
+        message = "Too many people signed up today. Try again tomorrow."
+        raise HTTPException(429, message)
 
 
 def require_pending_login(connection: Connection[DictRow], two_factor_token: str) -> PendingLogin:
@@ -104,12 +122,18 @@ def finish_second_step(
     return CreatedSession(session_token=start_session(connection, account_id, response))
 
 
+@router.get("/v1/signup")
+def get_sign_up_status() -> SignUpStatus:
+    return SignUpStatus(open=accounts.is_sign_up_open())
+
+
 @router.post("/v1/signup", status_code=204)
 def sign_up(request: SignUpRequest, connection: DatabaseConnection) -> None:
 
     if not accounts.is_sign_up_open():
         raise HTTPException(403, "Sign-up is closed.")
 
+    limit_sign_up_emails(connection)
     account_id = accounts.sign_up(connection, request.email, request.password)
 
     if account_id is None:
@@ -124,9 +148,11 @@ def log_in(
     connection: DatabaseConnection,
     response: Response,
 ) -> LogInResult:
+    limit_wrong_passwords(connection, request.email)
     account_id = accounts.find_account_by_password(connection, request.email, request.password)
 
     if account_id is None:
+        accounts.record_wrong_password(connection, request.email)
         raise HTTPException(401, "The email or password is wrong.")
 
     if not accounts.is_email_verified(connection, account_id):
@@ -329,6 +355,7 @@ def change_email(
 
 @router.post("/v1/email/resend", status_code=204)
 def resend_code(request: ResendCodeRequest, connection: DatabaseConnection) -> None:
+    limit_sign_up_emails(connection)
     emails.resend_verification_code(connection, request.email)
 
 

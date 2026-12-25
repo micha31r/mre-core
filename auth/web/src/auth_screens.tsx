@@ -1,7 +1,7 @@
 import { Button, Tabs } from "@heroui/react";
 import { startAuthentication } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ApiError, apiRequest } from "./api";
 import { useAuth } from "./auth_context";
@@ -101,6 +101,15 @@ type LogInScreenProps = {
 };
 
 function LogInScreen({ notice, showScreen, onLoggedIn }: LogInScreenProps) {
+  const [isSignUpOpen, setIsSignUpOpen] = useState(true);
+
+  useEffect(() => {
+    // The service still refuses sign-ups itself, so a failed check can be ignored.
+    apiRequest<{ open: boolean }>("GET", "/v1/signup")
+      .then((signUp) => setIsSignUpOpen(signUp.open))
+      .catch(() => undefined);
+  }, []);
+
   async function logIn(fields: FormData) {
     const email = readField(fields, "email");
     const password = readField(fields, "password");
@@ -144,8 +153,12 @@ function LogInScreen({ notice, showScreen, onLoggedIn }: LogInScreenProps) {
         />
       </SubmitForm>
       <div className="flex flex-wrap gap-2">
-        <Button variant="ghost" onPress={() => showScreen({ name: "sign_up" })}>
-          Create an account
+        <Button
+          variant="ghost"
+          isDisabled={!isSignUpOpen}
+          onPress={() => showScreen({ name: "sign_up" })}
+        >
+          {isSignUpOpen ? "Create an account" : "Sign-up is closed"}
         </Button>
         <Button variant="ghost" onPress={() => showScreen({ name: "forgot_password" })}>
           Forgot password?
@@ -353,7 +366,7 @@ function ForgotPasswordScreen({ showScreen }: { showScreen: ShowScreen }) {
   return (
     <ScreenCard
       title="Reset your password"
-      description="We will email you a six-digit code to set a new password."
+      description="We will email you a code to set a new password."
     >
       <SubmitForm submitLabel="Send code" onSubmit={sendCode}>
         <FormTextField name="email" label="Email" type="email" autoComplete="email" />
@@ -381,10 +394,13 @@ function ResetPasswordScreen({ email, showScreen }: ResetPasswordScreenProps) {
   return (
     <ScreenCard
       title="Set a new password"
-      description={`If ${email} has an account, we sent it a six-digit code.`}
+      description={
+        `If ${email} has an account, we sent it a code. ` +
+        "Use the newest one, which works for a day."
+      }
     >
       <SubmitForm submitLabel="Set password" onSubmit={resetPassword}>
-        <EmailCodeField />
+        <FormTextField name="code" label="Code from the email" autoComplete="one-time-code" />
         <NewPasswordField />
       </SubmitForm>
       <BackToLogInButton showScreen={showScreen} />

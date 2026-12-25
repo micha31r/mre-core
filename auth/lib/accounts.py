@@ -12,6 +12,10 @@ from mre_auth.tokens import create_token, hash_token
 
 SESSION_LIFETIME = timedelta(days=30)
 
+# Stops someone from guessing a password, while leaving its owner enough tries to
+# log in after a reset, which starts the count again.
+MOST_WRONG_PASSWORDS_PER_HOUR = 100
+
 
 def hash_password(password: str) -> str:
     return argon2id.str(password.encode()).decode()
@@ -98,6 +102,45 @@ def find_account_by_password(
     return account_id
 
 
+def has_too_many_wrong_passwords(connection: Connection[DictRow], email: str) -> bool:
+    """
+    Return whether the email had too many wrong passwords in the last hour. Until
+    the request ends, others with the same email wait here, so that guesses sent at
+    once are counted one at a time.
+    """
+    email_hash = hash_token(email.lower())
+    connection.execute(
+        "SELECT pg_advisory_xact_lock(hashtextextended(encode(%s, 'hex'), 0))",
+        [email_hash],
+    )
+
+    row = connection.execute(
+        """
+        SELECT count(*) AS failures
+        FROM wrong_passwords
+        WHERE email_hash = %s AND failed_at > now() - interval '1 hour'
+        """,
+        [email_hash],
+    ).fetchone()
+    assert row is not None
+
+    failures: int = row["failures"]
+    return failures >= MOST_WRONG_PASSWORDS_PER_HOUR
+
+
+def record_wrong_password(connection: Connection[DictRow], email: str) -> None:
+    """
+    Count a wrong password. This commits at once, because the request then fails,
+    and a failed request saves nothing.
+    """
+    connection.execute("DELETE FROM wrong_passwords WHERE failed_at < now() - interval '1 hour'")
+    connection.execute(
+        "INSERT INTO wrong_passwords (email_hash) VALUES (%s)",
+        [hash_token(email.lower())],
+    )
+    connection.commit()
+
+
 def check_password(connection: Connection[DictRow], account_id: UUID, password: str) -> bool:
     account = connection.execute(
         "SELECT password_hash FROM accounts WHERE id = %s",
@@ -110,6 +153,10 @@ def check_password(connection: Connection[DictRow], account_id: UUID, password: 
 def create_session(connection: Connection[DictRow], account_id: UUID) -> str:
     session_token = create_token()
 
+    connection.execute(
+        "DELETE FROM sessions WHERE account_id = %s AND expires_at <= now()",
+        [account_id],
+    )
     connection.execute(
         "INSERT INTO sessions (token_hash, account_id, expires_at) VALUES (%s, %s, now() + %s)",
         [

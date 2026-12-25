@@ -1,4 +1,4 @@
-import hmac, secrets, smtplib
+import hmac, os, secrets, smtplib
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
@@ -12,16 +12,20 @@ from psycopg.rows import DictRow
 
 from mre_auth.accounts import hash_password
 from mre_auth.settings import require_setting
-from mre_auth.tokens import hash_token
+from mre_auth.tokens import create_code, hash_code, hash_token
 
 
-CODE_LIFETIME = timedelta(minutes=15)
-
-# A six-digit code can be guessed, so it stops working after a few wrong tries,
-# and an account gets only a few codes a day for each purpose. Together that
-# allows at most 25 guesses a day, out of a million possible codes.
+# A code that confirms an email is six digits. It can be guessed, so it stops
+# working after a few wrong tries, and an account gets only a few codes a day for
+# each purpose. Together that allows at most 25 guesses a day, out of a million
+# possible codes.
+CONFIRMATION_LIFETIME = timedelta(minutes=15)
 MOST_FAILED_ATTEMPTS = 5
 MOST_CODES_PER_DAY = 5
+
+# A reset code cannot be guessed, so wrong tries do not end it. It outlasts the
+# daily limit on codes, so asking for them all cannot lock the owner out.
+RESET_LIFETIME = timedelta(days=1)
 
 # Stops the service from being used to flood an inbox.
 TIME_BETWEEN_EMAILS = timedelta(minutes=1)
@@ -72,18 +76,18 @@ def write_default_email(purpose: EmailPurpose, code: str) -> Email:
 
     if purpose == "email_verification":
         subject = f"Confirm your {app_name} email"
-        request = "confirm your email address"
+        request = "confirm your email address within 15 minutes"
         ignore_unless = "If you did not sign up"
     elif purpose == "email_change":
         subject = f"Confirm your new {app_name} email"
-        request = "confirm your new email address"
+        request = "confirm your new email address within 15 minutes"
         ignore_unless = "If you did not ask for this"
     else:
         subject = f"Reset your {app_name} password"
-        request = "reset your password"
+        request = "reset your password within a day"
         ignore_unless = "If you did not ask for this"
 
-    instruction = f"Use this code to {request} within 15 minutes:"
+    instruction = f"Use this code to {request}:"
     warning = f"{ignore_unless}, ignore this email."
     text = f"{instruction}\n\n{code}\n\n{warning}"
     return Email(subject=subject, text=text)
@@ -109,6 +113,24 @@ def set_email_writer(writer: EmailWriter) -> None:
     """
     global _email_writer
     _email_writer = writer
+
+
+def has_sent_most_sign_up_emails(connection: Connection[DictRow]) -> bool:
+    """
+    Return whether today's confirmation emails reached the DAILY_SIGN_UP_EMAILS
+    setting, which keeps strangers from using up the email provider's quota.
+    """
+    row = connection.execute(
+        f"""
+        SELECT coalesce(sum(codes_sent_today), 0) AS sent
+        FROM email_codes
+        WHERE purpose = 'email_verification' AND created_at >= {MIDNIGHT}
+        """
+    ).fetchone()
+    assert row is not None
+
+    sent: int = row["sent"]
+    return sent >= int(os.environ.get("DAILY_SIGN_UP_EMAILS", "100"))
 
 
 def send_verification_code(connection: Connection[DictRow], account_id: UUID, email: str) -> None:
@@ -144,27 +166,27 @@ def reset_password(
     or has expired. The code also confirms the email, and two-factor
     authentication stays on.
     """
-    rows = connection.execute(
+    used_code = connection.execute(
         """
-        SELECT email_codes.account_id, email_codes.purpose, email_codes.code_hash
-        FROM email_codes
-        JOIN accounts ON accounts.id = email_codes.account_id
-        WHERE accounts.email = %s AND email_codes.purpose = 'password_reset'
+        UPDATE email_codes SET expires_at = '-infinity'
+        FROM accounts
+        WHERE accounts.id = email_codes.account_id
+            AND accounts.email = %s
+            AND email_codes.purpose = 'password_reset'
+            AND email_codes.code_hash = %s
             AND email_codes.expires_at > now()
-            AND email_codes.failed_attempts < %s
-        FOR UPDATE OF email_codes
+        RETURNING email_codes.account_id
         """,
         [
             email.lower(),
-            MOST_FAILED_ATTEMPTS,
+            hash_code(code),
         ],
-    ).fetchall()
-    matching_row = _use_code(connection, rows, code)
+    ).fetchone()
 
-    if matching_row is None:
+    if used_code is None:
         return False
 
-    account_id = matching_row["account_id"]
+    account_id = used_code["account_id"]
 
     connection.execute(
         "UPDATE accounts SET password_hash = %s, email_verified = true WHERE id = %s",
@@ -176,6 +198,10 @@ def reset_password(
     connection.execute("DELETE FROM sessions WHERE account_id = %s", [account_id])
     connection.execute("DELETE FROM pending_logins WHERE account_id = %s", [account_id])
     connection.execute("DELETE FROM app_logins WHERE account_id = %s", [account_id])
+    connection.execute(
+        "DELETE FROM wrong_passwords WHERE email_hash = %s",
+        [hash_token(email.lower())],
+    )
     return True
 
 
@@ -284,7 +310,7 @@ def _use_code(connection: Connection[DictRow], rows: list[DictRow], code: str) -
     Counting commits at once, because the request then fails, and a failed
     request saves nothing.
     """
-    code_hash = hash_token(code)
+    code_hash = hash_code(code)
 
     for row in rows:
         if hmac.compare_digest(row["code_hash"], code_hash):
@@ -325,12 +351,17 @@ def _send_new_code(
     to_address: str,
 ) -> bool:
     """
-    Email a new six-digit code for the purpose, which replaces any earlier one.
+    Email a new code for the purpose, which replaces any earlier one.
     Change nothing and return False if a code went out less than a minute ago, or
     the account had its codes for today. One statement does both, so requests sent
     at once cannot all get a code.
     """
-    code = f"{secrets.randbelow(1_000_000):06d}"
+    if purpose == "password_reset":
+        code = create_code()
+        lifetime = RESET_LIFETIME
+    else:
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        lifetime = CONFIRMATION_LIFETIME
 
     result = connection.execute(
         f"""
@@ -354,9 +385,9 @@ def _send_new_code(
         [
             account_id,
             purpose,
-            hash_token(code),
+            hash_code(code),
             to_address if purpose == "email_change" else None,
-            CODE_LIFETIME,
+            lifetime,
             TIME_BETWEEN_EMAILS,
             MOST_CODES_PER_DAY,
         ],
