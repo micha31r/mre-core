@@ -4,20 +4,20 @@ import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/brow
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
-import { ApiError, apiRequest } from "./api";
-import { useAuth } from "./auth_context";
 import {
   ErrorAlert,
   FormTextField,
   LongCodeField,
-  NewPasswordField,
+  ScreenCard,
   SixDigitCodeField,
   SubmitForm,
   readField,
   useAction,
-} from "./form_helpers";
+} from "../../../ui/src";
+import { ApiError, apiRequest } from "./api";
+import { useAuth } from "./auth_context";
 import { maskEmail } from "./mask_email";
-import { ScreenCard } from "./screen_card";
+import { NewPasswordField } from "./password_fields";
 
 
 type Screen =

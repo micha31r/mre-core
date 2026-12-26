@@ -12,10 +12,6 @@ type AuthState = {
   isLoading: boolean;
   refreshAccount: () => Promise<Account | null>;
   logOut: () => Promise<void>;
-
-  // "light", "dark", or "system" to follow the computer.
-  theme: string;
-  setTheme: (theme: string) => void;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -33,7 +29,9 @@ type AuthProviderProps = {
 };
 
 export function AuthProvider({ appName, onLogOut, children }: AuthProviderProps) {
-  const { theme, setTheme } = useTheme();
+  // Applies the theme that was chosen in the settings.
+  useTheme();
+
   const [account, setAccount] = useState<Account | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -91,8 +89,6 @@ export function AuthProvider({ appName, onLogOut, children }: AuthProviderProps)
     isLoading,
     refreshAccount,
     logOut,
-    theme,
-    setTheme,
   };
 
   return (

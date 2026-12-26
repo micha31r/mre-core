@@ -1,6 +1,6 @@
 import { Switch } from "@heroui/react";
 
-import { SettingsRow, SettingsSection } from "./account_settings";
+import { SettingsRow, SettingsSection } from "./settings";
 import { useStoredValue } from "./stored_value";
 
 

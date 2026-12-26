@@ -1,15 +1,15 @@
 @source ".";
+@source "../../auth/web/src";
 
 @theme {
   --font-sans: "Inter Variable", system-ui, sans-serif;
 }
 
-/* HeroUI's default theme in neutral gray with one pink, and a dark mode that is
-   not black. */
+/* HeroUI's default theme in neutral gray, and a dark mode that is not black. */
 :root {
-  --accent: oklch(0.6 0.265 332);
+  --accent: oklch(0.25 0 0);
   --accent-foreground: oklch(1 0 0);
-  --focus: oklch(0.6 0.265 332);
+  --focus: oklch(0.55 0 0);
 }
 
 .dark {
@@ -24,12 +24,12 @@
   --muted: oklch(0.72 0 0);
   --border: oklch(0.35 0 0);
   --separator: oklch(0.325 0 0);
-  --accent: oklch(0.72 0.25 332);
+  --accent: oklch(0.94 0 0);
   --accent-foreground: oklch(0.2 0 0);
-  --focus: oklch(0.72 0.25 332);
+  --focus: oklch(0.65 0 0);
 }
 
-/* AuthProvider sets the theme, so this is the page until it runs. */
+/* HeroUI's useTheme sets the theme, so this is the page until it runs. */
 :root:not([data-theme]) {
   color-scheme: light dark;
   --background: light-dark(oklch(0.97 0 0), oklch(0.225 0 0));

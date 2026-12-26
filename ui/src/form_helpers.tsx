@@ -11,7 +11,7 @@ import {
   TextField,
 } from "@heroui/react";
 import { createContext, useContext, useId, useState } from "react";
-import type { ReactNode, SyntheticEvent } from "react";
+import type { ComponentProps, ReactNode, SyntheticEvent } from "react";
 
 
 export function useAction() {
@@ -83,6 +83,9 @@ export function useFormSubmit(onSubmit: (fields: FormData) => Promise<void>) {
 
   function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    // The form of a dialog must not also submit the form that the dialog was opened from.
+    event.stopPropagation();
     const fields = new FormData(event.currentTarget);
 
     submission.run(async () => {
@@ -123,68 +126,32 @@ export function SubmitForm({ submitLabel, onSubmit, children }: SubmitFormProps)
   );
 }
 
-const PLACEHOLDERS = {
-  text: undefined,
+const PLACEHOLDERS: Record<string, string> = {
   email: "jane@example.com",
   password: "Password",
 };
 
-type FormTextFieldProps = {
-  name: string;
-  label: string;
-  type?: "text" | "email" | "password";
-  autoComplete?: string;
-  minLength?: number;
+type FormTextFieldProps = ComponentProps<typeof TextField> & {
+  // Left out for a field with an aria-label.
+  label?: string;
+  placeholder?: string;
   description?: string;
 };
 
 export function FormTextField({
-  name,
   label,
-  type = "text",
-  autoComplete,
-  minLength,
+  placeholder,
   description,
+  ...fieldProps
 }: FormTextFieldProps) {
   return (
-    <TextField
-      isRequired
-      variant="secondary"
-      name={name}
-      type={type}
-      autoComplete={autoComplete}
-      minLength={minLength}
-    >
-      {/* Every one of these fields is required, so none needs a star. */}
-      <Label className="after:content-none">{label}</Label>
-      <Input placeholder={PLACEHOLDERS[type]} />
+    <TextField isRequired variant="secondary" {...fieldProps}>
+      {/* Most of these fields are required, so none has a star. */}
+      {label === undefined ? null : <Label className="after:content-none">{label}</Label>}
+      <Input placeholder={placeholder ?? PLACEHOLDERS[fieldProps.type ?? ""]} />
       {description === undefined ? null : <Description>{description}</Description>}
       <FieldError />
     </TextField>
-  );
-}
-
-export function CurrentPasswordField() {
-  return (
-    <FormTextField
-      name="password"
-      label="Current password"
-      type="password"
-      autoComplete="current-password"
-    />
-  );
-}
-
-export function NewPasswordField({ label = "New password" }: { label?: string }) {
-  return (
-    <FormTextField
-      name="new_password"
-      label={label}
-      type="password"
-      autoComplete="new-password"
-      minLength={12}
-      description="At least 12 characters."
-    />
   );
 }
 

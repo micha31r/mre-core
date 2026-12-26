@@ -1,9 +1,9 @@
 import { Spinner } from "@heroui/react";
 import type { ReactNode } from "react";
 
+import { openPageHash, usePageHash } from "../../../ui/src";
 import { useAuth } from "./auth_context";
 import { AuthScreens } from "./auth_screens";
-import { openPageHash, usePageHash } from "./page_hash";
 
 
 const LOG_IN_HASH = "log-in";

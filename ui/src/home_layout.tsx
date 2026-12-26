@@ -2,12 +2,12 @@ import { Button } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
-import { useAuth } from "./auth_context";
 import { Logo } from "./logo";
-import { openLogIn } from "./require_auth";
 
 
 type HomeLayoutProps = {
+  appName: string;
+  onLogIn: () => void;
   title: ReactNode;
   description: string;
 
@@ -25,6 +25,8 @@ type HomeLayoutProps = {
  * The page that visitors see before the login screen.
  */
 export function HomeLayout({
+  appName,
+  onLogIn,
   title,
   description,
   actions,
@@ -33,8 +35,6 @@ export function HomeLayout({
   features,
   closing,
 }: HomeLayoutProps) {
-  const { appName } = useAuth();
-
   return (
     <>
       <header className="sticky top-0 z-10 bg-background">
@@ -43,7 +43,7 @@ export function HomeLayout({
             <Logo className="size-6" />
             {appName}
           </div>
-          <Button variant="tertiary" onPress={openLogIn}>
+          <Button variant="tertiary" onPress={onLogIn}>
             Log in
           </Button>
         </div>
