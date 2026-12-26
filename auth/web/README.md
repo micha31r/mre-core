@@ -59,8 +59,10 @@ createRoot(document.getElementById("root")!).render(
 it `onLogOut` to delete what the app keeps in the browser for the person.
 
 Give `AppShell` `settings` for the app's own settings, and `banner` for a notice
-above the whole page. Give `RequireAuth` a `home` page to show visitors before
-the login screen.
+above the whole page. If the app keeps data outside its database, set
+`canDeleteAccount` to `false`, because deleting the account would leave that
+data behind. Give `RequireAuth` a `home` page to show visitors before the login
+screen.
 
 ## Logging in to an app
 

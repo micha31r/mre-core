@@ -15,12 +15,20 @@ type AppShellProps = {
 
   // A notice above the whole page.
   banner?: ReactNode;
+
+  // False if the app keeps data that deleting the account would leave behind.
+  canDeleteAccount?: boolean;
 };
 
 /**
  * The AppFrame of someone who logged in to an account.
  */
-export function AppShell({ sections, settings, banner }: AppShellProps) {
+export function AppShell({
+  sections,
+  settings,
+  banner,
+  canDeleteAccount = true,
+}: AppShellProps) {
   const { appName, account, logOut } = useAuth();
 
   return (
@@ -29,7 +37,9 @@ export function AppShell({ sections, settings, banner }: AppShellProps) {
       userName={account ? maskEmail(account.email) : ""}
       onLogOut={logOut}
       sections={sections}
-      settings={<AccountSettings>{settings}</AccountSettings>}
+      settings={
+        <AccountSettings canDeleteAccount={canDeleteAccount}>{settings}</AccountSettings>
+      }
       banner={banner}
     />
   );

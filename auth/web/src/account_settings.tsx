@@ -49,13 +49,14 @@ type RecoveryCodesResult = {
 type AccountSettingsProps = {
   // The app's own settings.
   children?: ReactNode;
+  canDeleteAccount?: boolean;
 };
 
-export function AccountSettings({ children }: AccountSettingsProps) {
+export function AccountSettings({ children, canDeleteAccount = true }: AccountSettingsProps) {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title="Settings" />
-      <AccountSections />
+      <AccountSections canDeleteAccount={canDeleteAccount} />
       <AppearanceSettings />
       {children}
     </div>
@@ -68,12 +69,12 @@ export function AccountSettings({ children }: AccountSettingsProps) {
 export function AccountPage() {
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-8">
-      <AccountSections />
+      <AccountSections canDeleteAccount />
     </main>
   );
 }
 
-function AccountSections() {
+function AccountSections({ canDeleteAccount }: { canDeleteAccount: boolean }) {
   const { account } = useAuth();
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
 
@@ -86,7 +87,7 @@ function AccountSections() {
       <SettingsSection title="Account">
         <EmailRow account={account} />
         <PasswordRow />
-        <DeleteAccountRow />
+        {canDeleteAccount ? <DeleteAccountRow /> : null}
       </SettingsSection>
       <SettingsSection title="Second step" description="Asked for after your password.">
         <AuthenticatorAppRow account={account} showRecoveryCodes={setRecoveryCodes} />

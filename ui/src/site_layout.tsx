@@ -1,4 +1,4 @@
-import { Button } from "@heroui/react";
+import { Button, buttonVariants } from "@heroui/react";
 import type { ReactNode } from "react";
 
 import { Logo } from "./logo";
@@ -6,7 +6,12 @@ import { Logo } from "./logo";
 
 export type SiteLayoutProps = {
   appName: string;
-  onLogIn: () => void;
+
+  // Shows a button to the source code on GitHub.
+  repositoryUrl?: string;
+
+  // Leave it out of a copy that has no accounts for visitors.
+  onLogIn?: () => void;
 
   // The main buttons, below the closing words and at the top of the home page.
   actions: ReactNode;
@@ -22,6 +27,7 @@ export type SiteLayoutProps = {
  */
 export function SiteLayout({
   appName,
+  repositoryUrl,
   onLogIn,
   actions,
   closing,
@@ -36,9 +42,19 @@ export function SiteLayout({
             <Logo className="size-6" />
             {appName}
           </a>
-          <Button variant="tertiary" onPress={onLogIn}>
-            Log in
-          </Button>
+          <div className="flex items-center gap-2">
+            {repositoryUrl === undefined ? null : (
+              <a href={repositoryUrl} className={buttonVariants({ variant: "tertiary" })}>
+                <GitHubLogo />
+                Clone
+              </a>
+            )}
+            {onLogIn === undefined ? null : (
+              <Button variant="tertiary" onPress={onLogIn}>
+                Log in
+              </Button>
+            )}
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -54,5 +70,13 @@ export function SiteLayout({
         <footer className="flex justify-center gap-6 px-4 pb-10 text-sm text-muted">{footer}</footer>
       )}
     </>
+  );
+}
+
+function GitHubLogo() {
+  return (
+    <svg className="size-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden>
+      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8" />
+    </svg>
   );
 }
