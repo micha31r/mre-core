@@ -1,7 +1,8 @@
 # Auth library
 
-Sign up, log in, two-factor authentication and the database connection for a
-FastAPI service, which installs it from this repo and imports it as `mre_auth`.
+Sign up, log in, two-factor authentication, agreements and the database
+connection for a FastAPI service, which installs it from this repo and imports
+it as `mre_auth`.
 
 ```text
 auth/
@@ -12,6 +13,7 @@ auth/
 │   ├── passkeys.py         # passkeys
 │   ├── emails.py           # password reset and email change
 │   ├── app_logins.py       # logging in to an app from the browser
+│   ├── agreements.py       # what an account has agreed to
 │   ├── authentication.py   # checks session tokens
 │   ├── database.py         # connects to Postgres
 │   ├── print_tables.py     # prints the SQL that creates the tables

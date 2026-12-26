@@ -35,5 +35,5 @@ moves to a newer one:
    database before you deploy the app:
 
 ```bash
-psql "$DATABASE_URL" -f auth/database/004_nicknames.sql
+psql "$DATABASE_URL" -f auth/database/005_nicknames.sql
 ```

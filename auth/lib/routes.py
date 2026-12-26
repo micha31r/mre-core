@@ -6,7 +6,7 @@ from fastapi.responses import RedirectResponse
 from psycopg import Connection
 from psycopg.rows import DictRow
 
-from mre_auth import accounts, app_logins, emails, passkeys, two_factor
+from mre_auth import accounts, agreements, app_logins, emails, passkeys, two_factor
 from mre_auth.authentication import (
     SESSION_COOKIE,
     BearerToken,
@@ -15,6 +15,7 @@ from mre_auth.authentication import (
 from mre_auth.database import DatabaseConnection
 from mre_auth.schemas import (
     Account,
+    AgreementType,
     AppLogInCode,
     AppLogInFinishRequest,
     AppLogInStartRequest,
@@ -37,6 +38,8 @@ from mre_auth.schemas import (
     RegisteredPasskey,
     ResendCodeRequest,
     ResetPasswordRequest,
+    SignAgreementRequest,
+    SignedAgreement,
     SignUpRequest,
     SignUpStatus,
     TotpEnableRequest,
@@ -325,6 +328,39 @@ def delete_account(
 ) -> None:
     require_password(connection, account_id, request.password)
     accounts.delete_account(connection, account_id)
+
+
+@router.get("/v1/agreements")
+def get_agreements(
+    account_id: LoggedInAccountId,
+    connection: DatabaseConnection,
+) -> list[SignedAgreement]:
+    signed = agreements.list_agreements(connection, account_id)
+    return [SignedAgreement(**agreement) for agreement in signed]
+
+
+@router.post("/v1/agreements", status_code=204)
+def sign_agreement(
+    request: SignAgreementRequest,
+    account_id: LoggedInAccountId,
+    connection: DatabaseConnection,
+) -> None:
+    agreements.sign_agreement(
+        connection,
+        account_id,
+        request.type,
+        request.version,
+        request.app,
+    )
+
+
+@router.delete("/v1/agreements/{agreement_type}", status_code=204)
+def withdraw_agreement(
+    agreement_type: AgreementType,
+    account_id: LoggedInAccountId,
+    connection: DatabaseConnection,
+) -> None:
+    agreements.withdraw_agreement(connection, account_id, agreement_type)
 
 
 @router.post("/v1/password/change", status_code=204)

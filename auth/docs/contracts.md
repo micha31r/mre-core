@@ -57,6 +57,21 @@ whether `totp` is on, its `passkeys` with their `id` and `name`, and how many
 | `POST /v1/password/change` | `password`, `new_password` | Nothing     |
 | `POST /v1/email/change`    | `password`, `new_email`    | Nothing     |
 
+### Agreements
+
+These need the session token. They record what an account has agreed to, such as
+the terms of service.
+
+| Request                        | Sends                    | Returns         |
+| ------------------------------ | ------------------------ | --------------- |
+| `GET /v1/agreements`           | Nothing                  | What was signed |
+| `POST /v1/agreements`          | `type`, `version`, `app` | Nothing         |
+| `DELETE /v1/agreements/<type>` | Nothing                  | Nothing         |
+
+The first returns the `type`, `version`, `app` and `signed_at` of each agreement
+that the account has signed and not withdrawn. The last one withdraws every
+version of a type. The database keeps withdrawn ones too, with both times.
+
 ### Codes sent by email
 
 These need no session, because the code proves who is asking. Signing up sends
@@ -105,6 +120,9 @@ a new passkey also returns its `id` and `name`.
 | `credential`     | What `navigator.credentials` returned, as JSON       |
 | Passkey options  | What to pass to `navigator.credentials`, as JSON     |
 | `recovery_codes` | 10 codes, shown once, or none if some are left       |
+| `type`           | A name for the agreement, such as `terms`            |
+| `version`        | The version of its text, such as `2026-12-27`        |
+| `app`            | The app that showed it, such as `iPhone 1.0`         |
 
 Emails are compared in any case, and reset and recovery codes also with or
 without dashes.

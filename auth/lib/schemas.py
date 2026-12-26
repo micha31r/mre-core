@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -9,6 +10,7 @@ Text = Annotated[str, Field(pattern=r"^[^\x00]*$")]
 Name = Annotated[Text, Field(min_length=1)]
 Email = Annotated[str, Field(pattern=r"^[^@\s\x00]+@[^@\s\x00]+$", max_length=254)]
 NewPassword = Annotated[Text, Field(min_length=12)]
+AgreementType = Annotated[Name, Field(max_length=100)]
 CodeChallenge = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{43}$")]
 
 # What the browser returns from navigator.credentials, as JSON.
@@ -137,3 +139,16 @@ class Account(BaseModel):
     totp: bool
     passkeys: list[Passkey]
     recovery_codes_left: int
+
+
+class SignAgreementRequest(BaseModel):
+    type: AgreementType
+    version: Annotated[Name, Field(max_length=100)]
+    app: Annotated[Name, Field(max_length=100)]
+
+
+class SignedAgreement(BaseModel):
+    type: str
+    version: str
+    app: str
+    signed_at: datetime

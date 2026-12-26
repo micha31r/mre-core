@@ -167,6 +167,18 @@ def save_settings(
     ...
 ```
 
+## Asking for agreement
+
+To ask people to agree to something, such as the terms of service, choose a
+`type` for it and a `version` for its text:
+
+1. After the login, get `/v1/agreements`. If it has the current version, go on.
+2. Otherwise show the text. When the person agrees, post the `type`, the
+   `version` and the name of your `app`.
+3. When the text changes, change the version. The app then asks everybody again.
+
+Keep the text of every version, such as in git, to show later what was signed.
+
 ## Storing more about each account
 
 Keep the service's own details about an account, such as a display name, in a
