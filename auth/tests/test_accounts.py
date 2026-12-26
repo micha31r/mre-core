@@ -16,6 +16,28 @@ def test_a_session_lasts_until_log_out(client):
     assert client.send("GET", "/account_id", second_token).status_code == 200
 
 
+def test_an_account_is_deleted_with_its_password(client, database):
+    client.create_account("alice@example.com")
+    session_token = client.log_in_as_new_account("jason@example.com")
+    other_token = client.log_in("jason@example.com").json()["session_token"]
+
+    def delete_account(password):
+        return client.send("DELETE", "/v1/account", session_token, json={"password": password})
+
+    assert delete_account("wrong").status_code == 403
+    assert client.is_logged_in(session_token)
+
+    assert delete_account(PASSWORD).status_code == 204
+    assert not client.is_logged_in(session_token)
+    assert not client.is_logged_in(other_token)
+    assert client.log_in("jason@example.com").status_code == 401
+    assert client.log_in("alice@example.com").status_code == 200
+
+    # The email can sign up again, as a new account.
+    client.create_account("jason@example.com")
+    assert client.log_in("jason@example.com").status_code == 200
+
+
 def test_an_expired_session_is_refused(client, database):
     client.create_account("jason@example.com")
     session_token = client.log_in("jason@example.com", PASSWORD).json()["session_token"]

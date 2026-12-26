@@ -19,6 +19,9 @@ type HomeLayoutProps = {
   // One HomeFeature after another.
   features: ReactNode;
   closing: string;
+
+  // Links, such as to the privacy policy.
+  footer?: ReactNode;
 };
 
 /**
@@ -34,6 +37,7 @@ export function HomeLayout({
   featuresTitle,
   features,
   closing,
+  footer,
 }: HomeLayoutProps) {
   return (
     <>
@@ -72,6 +76,9 @@ export function HomeLayout({
           {actions}
         </section>
       </main>
+      {footer === undefined ? null : (
+        <footer className="flex justify-center gap-6 px-4 pb-10 text-sm text-muted">{footer}</footer>
+      )}
     </>
   );
 }

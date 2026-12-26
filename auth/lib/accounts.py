@@ -210,6 +210,13 @@ def is_admin(connection: Connection[DictRow], account_id: UUID) -> bool:
     return admin
 
 
+def delete_account(connection: Connection[DictRow], account_id: UUID) -> None:
+    """
+    Delete the account and every row that references it, with its sessions.
+    """
+    connection.execute("DELETE FROM accounts WHERE id = %s", [account_id])
+
+
 def change_password(
     connection: Connection[DictRow],
     account_id: UUID,

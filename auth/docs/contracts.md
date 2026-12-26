@@ -52,6 +52,7 @@ whether `totp` is on, its `passkeys` with their `id` and `name`, and how many
 | Request                    | Sends                      | Returns     |
 | -------------------------- | -------------------------- | ----------- |
 | `GET /v1/account`          | Nothing                    | The account |
+| `DELETE /v1/account`       | `password`                 | Nothing     |
 | `POST /v1/logout`          | Nothing                    | Nothing     |
 | `POST /v1/password/change` | `password`, `new_password` | Nothing     |
 | `POST /v1/email/change`    | `password`, `new_email`    | Nothing     |

@@ -86,6 +86,7 @@ function AccountSections() {
       <SettingsSection title="Account">
         <EmailRow account={account} />
         <PasswordRow />
+        <DeleteAccountRow />
       </SettingsSection>
       <SettingsSection title="Second step" description="Asked for after your password.">
         <AuthenticatorAppRow account={account} showRecoveryCodes={setRecoveryCodes} />
@@ -186,6 +187,37 @@ function PasswordRow() {
       >
         <CurrentPasswordField />
         <NewPasswordField />
+      </FormDialog>
+    </SettingsRow>
+  );
+}
+
+function DeleteAccountRow() {
+  const { logOut } = useAuth();
+
+  async function deleteAccount(fields: FormData) {
+    await apiRequest("DELETE", "/v1/account", { password: readField(fields, "password") });
+
+    // Its session has ended, and this also deletes what the browser keeps.
+    await logOut();
+    toast.success("Your account is deleted.");
+  }
+
+  return (
+    <SettingsRow title="Delete account" description="With everything saved in it.">
+      <FormDialog
+        trigger={
+          <Button size="sm" variant="danger-soft">
+            Delete account
+          </Button>
+        }
+        title="Delete your account?"
+        description="You cannot undo this."
+        submitLabel="Delete account"
+        submitVariant="danger"
+        onSubmit={deleteAccount}
+      >
+        <CurrentPasswordField />
       </FormDialog>
     </SettingsRow>
   );

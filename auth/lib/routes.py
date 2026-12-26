@@ -317,6 +317,16 @@ def get_account(account_id: LoggedInAccountId, connection: DatabaseConnection) -
     )
 
 
+@router.delete("/v1/account", status_code=204)
+def delete_account(
+    request: PasswordRequest,
+    account_id: LoggedInAccountId,
+    connection: DatabaseConnection,
+) -> None:
+    require_password(connection, account_id, request.password)
+    accounts.delete_account(connection, account_id)
+
+
 @router.post("/v1/password/change", status_code=204)
 def change_password(
     request: ChangePasswordRequest,
