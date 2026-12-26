@@ -71,6 +71,7 @@ export function AppFrame({
   const [topBar, setTopBar] = useState<HTMLElement | null>(null);
   const column = useRef<HTMLDivElement>(null);
   const pageHash = usePageHash();
+  const lastPageHash = useRef(pageHash);
   const [openId] = pageHash.split("/");
   const isCollapsed = collapsed !== null;
 
@@ -79,6 +80,13 @@ export function AppFrame({
   useLayoutEffect(() => {
     column.current?.scrollTo(0, 0);
     window.scrollTo(0, 0);
+
+    // A button that opened a page inside a section went away with the page it was on.
+    if (pageHash !== lastPageHash.current && document.activeElement === document.body) {
+      column.current?.focus({ preventScroll: true });
+    }
+
+    lastPageHash.current = pageHash;
   }, [pageHash]);
 
   const settingsSection: AppSection = {
@@ -147,7 +155,8 @@ export function AppFrame({
         </aside>
         <div
           ref={column}
-          className="flex min-w-0 grow flex-col max-md:pb-14 md:overflow-y-auto"
+          className="flex min-w-0 grow flex-col outline-none max-md:pb-14 md:overflow-y-auto"
+          tabIndex={-1}
         >
           <header className="sticky top-0 z-10 box-content flex h-14 shrink-0 items-center gap-2 border-b border-separator bg-background px-4">
             <div

@@ -136,19 +136,24 @@ type FormTextFieldProps = ComponentProps<typeof TextField> & {
   label?: string;
   placeholder?: string;
   description?: string;
+  autoCapitalize?: "none";
 };
 
 export function FormTextField({
   label,
   placeholder,
   description,
+  autoCapitalize,
   ...fieldProps
 }: FormTextFieldProps) {
   return (
     <TextField isRequired variant="secondary" {...fieldProps}>
       {/* Most of these fields are required, so none has a star. */}
       {label === undefined ? null : <Label className="after:content-none">{label}</Label>}
-      <Input placeholder={placeholder ?? PLACEHOLDERS[fieldProps.type ?? ""]} />
+      <Input
+        autoCapitalize={autoCapitalize}
+        placeholder={placeholder ?? PLACEHOLDERS[fieldProps.type ?? ""]}
+      />
       {description === undefined ? null : <Description>{description}</Description>}
       <FieldError />
     </TextField>
