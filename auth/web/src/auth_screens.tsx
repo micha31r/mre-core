@@ -16,6 +16,7 @@ import {
   readField,
   useAction,
 } from "./form_helpers";
+import { maskEmail } from "./mask_email";
 import { ScreenCard } from "./screen_card";
 
 
@@ -227,7 +228,7 @@ function ConfirmEmailScreen({ email, showScreen }: ConfirmEmailScreenProps) {
   return (
     <ScreenCard
       title="Confirm your email"
-      description={`We sent a code to ${email}.`}
+      description={`We sent a code to ${maskEmail(email)}.`}
       footer={<BackToLogInLink showScreen={showScreen} />}
     >
       {/* The key empties the form for the new code. */}
@@ -412,7 +413,7 @@ function ResetPasswordScreen({ email, showScreen }: ResetPasswordScreenProps) {
   return (
     <ScreenCard
       title="Set a new password"
-      description={`Check ${email} for a code.`}
+      description={`Check ${maskEmail(email)} for a code.`}
       footer={<BackToLogInLink showScreen={showScreen} />}
     >
       <SubmitForm submitLabel="Set password" onSubmit={resetPassword}>

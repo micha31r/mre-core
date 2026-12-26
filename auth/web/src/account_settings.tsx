@@ -26,6 +26,7 @@ import {
   SixDigitCodeField,
   readField,
 } from "./form_helpers";
+import { maskEmail } from "./mask_email";
 
 
 type ShowRecoveryCodes = (recoveryCodes: string[]) => void;
@@ -174,7 +175,7 @@ function ThemeRow() {
 
 function EmailRow({ account }: { account: Account }) {
   return (
-    <SettingsRow title="Email" description={account.email}>
+    <SettingsRow title="Email" description={maskEmail(account.email)}>
       <Dialog
         trigger={
           <Button size="sm" variant="tertiary">

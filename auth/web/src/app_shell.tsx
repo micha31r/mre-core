@@ -8,6 +8,7 @@ import { AccountSettings } from "./account_settings";
 import { useAuth } from "./auth_context";
 import { getErrorMessage } from "./form_helpers";
 import { Logo } from "./logo";
+import { maskEmail } from "./mask_email";
 import { openPageHash, usePageHash } from "./page_hash";
 import { useStoredValue } from "./stored_value";
 
@@ -202,7 +203,7 @@ type AccountMenuProps = {
 
 function AccountMenu({ extraSections, isCollapsed }: AccountMenuProps) {
   const { account, logOut } = useAuth();
-  const email = account?.email ?? "";
+  const email = account ? maskEmail(account.email) : "";
 
   async function chooseItem(key: string | number) {
     if (key !== LOG_OUT_ID) {

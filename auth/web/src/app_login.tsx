@@ -4,6 +4,7 @@ import { useState } from "react";
 import { apiRequest } from "./api";
 import { useAuth } from "./auth_context";
 import { ErrorAlert, useAction } from "./form_helpers";
+import { maskEmail } from "./mask_email";
 import { ScreenCard } from "./screen_card";
 
 
@@ -56,7 +57,7 @@ export function AppLogin({ appName, callbackUrl }: AppLoginProps) {
       description={
         isAllowed
           ? `Go back to the ${appName} app. You can close this page.`
-          : `Continue to the ${appName} app as ${account?.email}.`
+          : `Continue to the ${appName} app as ${account && maskEmail(account.email)}.`
       }
       footer={
         <>
