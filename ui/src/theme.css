@@ -29,6 +29,17 @@
   --focus: oklch(0.65 0 0);
 }
 
+/* Keeps the login, settings and dialogs gray in an app that has its own accent. */
+@utility gray-accent {
+  --accent: var(--foreground);
+  --accent-foreground: var(--background);
+  --accent-hover: color-mix(in oklab, var(--foreground) 85%, var(--background));
+  --accent-soft: color-mix(in oklab, var(--foreground) 15%, transparent);
+  --accent-soft-foreground: var(--foreground);
+  --accent-soft-hover: color-mix(in oklab, var(--foreground) 20%, transparent);
+  --focus: var(--muted);
+}
+
 /* HeroUI's useTheme sets the theme, so this is the page until it runs. */
 :root:not([data-theme]) {
   color-scheme: light dark;

@@ -11,24 +11,18 @@ import {
   ScreenCard,
   SixDigitCodeField,
   SubmitForm,
+  openPage,
   readField,
   useAction,
 } from "../../../ui/src";
 import { ApiError, apiRequest } from "./api";
 import { useAuth } from "./auth_context";
+import { readNextAddress, readPageState, useAuthPaths } from "./auth_paths";
+import type { AuthPageName } from "./auth_paths";
+import { LoadingPage } from "./loading_page";
 import { maskEmail } from "./mask_email";
 import { NewPasswordField } from "./password_fields";
 
-
-type Screen =
-  | { name: "log_in"; notice: string | null }
-  | { name: "sign_up" }
-  | { name: "confirm_email"; email: string }
-  | { name: "second_step"; twoFactorToken: string; methods: string[] }
-  | { name: "forgot_password" }
-  | { name: "reset_password"; email: string };
-
-type ShowScreen = (screen: Screen) => void;
 
 type LogInResult = {
   session_token: string | null;
@@ -36,82 +30,138 @@ type LogInResult = {
   two_factor_methods: string[];
 };
 
+type SecondStep = {
+  twoFactorToken: string;
+  methods: string[];
+};
+
 const cookieNotKeptMessage =
   "You logged in, but this browser did not keep the login cookie. " +
   "Open the site over https, or use another browser.";
 
-const logInScreen: Screen = {
-  name: "log_in",
-  notice: null,
-};
+/**
+ * Shows the page of the login that the address names.
+ */
+export function AuthPages({ page }: { page: AuthPageName }) {
+  const { account, isLoading, basePath, refreshAccount } = useAuth();
+  const { openAuthPage } = useAuthPaths();
 
-export function AuthScreens() {
-  const { refreshAccount } = useAuth();
-  const [screen, setScreen] = useState<Screen>(logInScreen);
+  // Proves that the password was right, so it is not kept in the browser.
+  const [secondStep, setSecondStep] = useState<SecondStep | null>(null);
+  const isLoggedIn = account !== null;
+  const { email, notice } = readPageState();
+
+  // Loads the app from the start. Without that, going back would close it without asking,
+  // also in the middle of a recording.
+  useEffect(() => {
+    if (isLoggedIn) {
+      window.location.replace(readNextAddress(basePath));
+    }
+  }, [isLoggedIn, basePath]);
 
   // A browser can drop the login cookie, such as Safari on http://localhost.
   async function finishLogIn() {
-    const account = await refreshAccount();
+    const loadedAccount = await refreshAccount();
 
-    if (account === null) {
+    if (loadedAccount === null) {
       throw new Error(cookieNotKeptMessage);
     }
   }
 
-  if (screen.name === "sign_up") {
-    return <SignUpScreen showScreen={setScreen} />;
+  if (isLoading || isLoggedIn) {
+    return <LoadingPage />;
   }
 
-  if (screen.name === "confirm_email") {
-    return <ConfirmEmailScreen email={screen.email} showScreen={setScreen} />;
+  switch (page) {
+    case "login":
+      return (
+        <LogInPage
+          notice={notice}
+          onLoggedIn={finishLogIn}
+          onSecondStep={(step) => {
+            setSecondStep(step);
+            openAuthPage("second-step");
+          }}
+        />
+      );
+    case "signup":
+      return <SignUpPage />;
+    case "confirm-email":
+      return email === undefined ? <GoTo page="login" /> : <ConfirmEmailPage email={email} />;
+    case "second-step":
+      return secondStep === null ? (
+        <GoTo page="login" />
+      ) : (
+        <SecondStepPage {...secondStep} onLoggedIn={finishLogIn} />
+      );
+    case "forgot-password":
+      return <ForgotPasswordPage />;
+    case "reset-password":
+      return email === undefined ? (
+        <GoTo page="forgot-password" />
+      ) : (
+        <ResetPasswordPage email={email} />
+      );
   }
-
-  if (screen.name === "second_step") {
-    return (
-      <SecondStepScreen
-        twoFactorToken={screen.twoFactorToken}
-        methods={screen.methods}
-        showScreen={setScreen}
-        onLoggedIn={finishLogIn}
-      />
-    );
-  }
-
-  if (screen.name === "forgot_password") {
-    return <ForgotPasswordScreen showScreen={setScreen} />;
-  }
-
-  if (screen.name === "reset_password") {
-    return <ResetPasswordScreen email={screen.email} showScreen={setScreen} />;
-  }
-
-  return <LogInScreen notice={screen.notice} showScreen={setScreen} onLoggedIn={finishLogIn} />;
 }
 
-function BackToLogInLink({ showScreen }: { showScreen: ShowScreen }) {
-  return (
-    <Link className="text-sm" onPress={() => showScreen(logInScreen)}>
-      Back to log in
-    </Link>
-  );
+/**
+ * Goes to the page that a step starts with, for someone who opened it by its address.
+ */
+function GoTo({ page }: { page: AuthPageName }) {
+  const { getAuthPath } = useAuthPaths();
+  const path = getAuthPath(page);
+
+  useEffect(() => openPage(path, { replaces: true }), [path]);
+
+  return <LoadingPage />;
 }
 
-type LogInScreenProps = {
-  notice: string | null;
-  showScreen: ShowScreen;
-  onLoggedIn: () => Promise<void>;
-};
-
-function LogInScreen({ notice, showScreen, onLoggedIn }: LogInScreenProps) {
-  const { appName } = useAuth();
+/**
+ * Whether people can sign up. The service still refuses sign-ups itself, so a failed check
+ * can be ignored.
+ */
+function useIsSignUpOpen(): boolean {
   const [isSignUpOpen, setIsSignUpOpen] = useState(true);
 
   useEffect(() => {
-    // The service still refuses sign-ups itself, so a failed check can be ignored.
     apiRequest<{ open: boolean }>("GET", "/v1/signup")
       .then((signUp) => setIsSignUpOpen(signUp.open))
       .catch(() => undefined);
   }, []);
+
+  return isSignUpOpen;
+}
+
+type PageLinkProps = {
+  page: AuthPageName;
+  children: string;
+};
+
+function PageLink({ page, children }: PageLinkProps) {
+  const { getAuthPath } = useAuthPaths();
+
+  return (
+    <Link className="text-sm" href={getAuthPath(page)}>
+      {children}
+    </Link>
+  );
+}
+
+function BackToLogInLink() {
+  return <PageLink page="login">Back to log in</PageLink>;
+}
+
+type LogInPageProps = {
+  notice?: string;
+  onLoggedIn: () => Promise<void>;
+  onSecondStep: (step: SecondStep) => void;
+};
+
+function LogInPage({ notice, onLoggedIn, onSecondStep }: LogInPageProps) {
+  const { appName } = useAuth();
+  const { openAuthPage } = useAuthPaths();
+  const isSignUpOpen = useIsSignUpOpen();
 
   async function logIn(fields: FormData) {
     const email = readField(fields, "email");
@@ -127,13 +177,12 @@ function LogInScreen({ notice, showScreen, onLoggedIn }: LogInScreenProps) {
         throw error;
       }
 
-      showScreen({ name: "confirm_email", email });
+      openAuthPage("confirm-email", { email });
       return;
     }
 
     if (result.two_factor_token !== null) {
-      showScreen({
-        name: "second_step",
+      onSecondStep({
         twoFactorToken: result.two_factor_token,
         methods: result.two_factor_methods,
       });
@@ -146,14 +195,12 @@ function LogInScreen({ notice, showScreen, onLoggedIn }: LogInScreenProps) {
   return (
     <ScreenCard
       title={`Log in to ${appName}`}
-      description={notice ?? undefined}
+      description={notice}
       footer={
         isSignUpOpen ? (
           <>
             New here?
-            <Link className="text-sm" onPress={() => showScreen({ name: "sign_up" })}>
-              Create an account
-            </Link>
+            <PageLink page="signup">Create an account</PageLink>
           </>
         ) : (
           "Sign-up is closed."
@@ -169,29 +216,30 @@ function LogInScreen({ notice, showScreen, onLoggedIn }: LogInScreenProps) {
           autoComplete="current-password"
         />
       </SubmitForm>
-      <Link
-        className="self-center text-sm"
-        onPress={() => showScreen({ name: "forgot_password" })}
-      >
-        Forgot password?
-      </Link>
+      <p className="text-center">
+        <PageLink page="forgot-password">Forgot password?</PageLink>
+      </p>
     </ScreenCard>
   );
 }
 
-function SignUpScreen({ showScreen }: { showScreen: ShowScreen }) {
+function SignUpPage() {
+  const { openAuthPage } = useAuthPaths();
+  const isSignUpOpen = useIsSignUpOpen();
+
   async function signUp(fields: FormData) {
     const email = readField(fields, "email");
     const password = readField(fields, "new_password");
     await apiRequest("POST", "/v1/signup", { email, password });
-    showScreen({ name: "confirm_email", email });
+    openAuthPage("confirm-email", { email });
+  }
+
+  if (!isSignUpOpen) {
+    return <ScreenCard title="Sign-up is closed" footer={<BackToLogInLink />} />;
   }
 
   return (
-    <ScreenCard
-      title="Create an account"
-      footer={<BackToLogInLink showScreen={showScreen} />}
-    >
+    <ScreenCard title="Create an account" footer={<BackToLogInLink />}>
       <SubmitForm submitLabel="Create account" onSubmit={signUp}>
         <FormTextField name="email" label="Email" type="email" autoComplete="email" />
         <NewPasswordField label="Password" />
@@ -200,12 +248,8 @@ function SignUpScreen({ showScreen }: { showScreen: ShowScreen }) {
   );
 }
 
-type ConfirmEmailScreenProps = {
-  email: string;
-  showScreen: ShowScreen;
-};
-
-function ConfirmEmailScreen({ email, showScreen }: ConfirmEmailScreenProps) {
+function ConfirmEmailPage({ email }: { email: string }) {
+  const { openAuthPage } = useAuthPaths();
   const resending = useAction();
   const [newCodeCount, setNewCodeCount] = useState(0);
 
@@ -222,14 +266,14 @@ function ConfirmEmailScreen({ email, showScreen }: ConfirmEmailScreenProps) {
   async function confirmEmail(fields: FormData) {
     const code = readField(fields, "code");
     await apiRequest("POST", "/v1/email/confirm", { email, code });
-    showScreen({ name: "log_in", notice: "Your email is confirmed." });
+    openAuthPage("login", { notice: "Your email is confirmed." });
   }
 
   return (
     <ScreenCard
       title="Confirm your email"
       description={`We sent a code to ${maskEmail(email)}.`}
-      footer={<BackToLogInLink showScreen={showScreen} />}
+      footer={<BackToLogInLink />}
     >
       {/* The key empties the form for the new code. */}
       <SubmitForm key={newCodeCount} submitLabel="Confirm email" onSubmit={confirmEmail}>
@@ -246,27 +290,16 @@ function ConfirmEmailScreen({ email, showScreen }: ConfirmEmailScreenProps) {
   );
 }
 
-type SecondStepScreenProps = {
-  twoFactorToken: string;
-  methods: string[];
-  showScreen: ShowScreen;
+type SecondStepPageProps = SecondStep & {
   onLoggedIn: () => Promise<void>;
 };
 
-function SecondStepScreen({
-  twoFactorToken,
-  methods,
-  showScreen,
-  onLoggedIn,
-}: SecondStepScreenProps) {
+function SecondStepPage({ twoFactorToken, methods, onLoggedIn }: SecondStepPageProps) {
   const hasPasskey = methods.includes("passkey");
   const hasTotp = methods.includes("totp");
 
   return (
-    <ScreenCard
-      title="Second step"
-      footer={<BackToLogInLink showScreen={showScreen} />}
-    >
+    <ScreenCard title="Second step" footer={<BackToLogInLink />}>
       <Tabs>
         <Tabs.ListContainer>
           <Tabs.List aria-label="Second step">
@@ -375,18 +408,20 @@ function CodeLogIn({ path, twoFactorToken, onLoggedIn, children }: CodeLogInProp
   );
 }
 
-function ForgotPasswordScreen({ showScreen }: { showScreen: ShowScreen }) {
+function ForgotPasswordPage() {
+  const { openAuthPage } = useAuthPaths();
+
   async function sendCode(fields: FormData) {
     const email = readField(fields, "email");
     await apiRequest("POST", "/v1/password/forgot", { email });
-    showScreen({ name: "reset_password", email });
+    openAuthPage("reset-password", { email });
   }
 
   return (
     <ScreenCard
       title="Reset your password"
       description="We will email you a code."
-      footer={<BackToLogInLink showScreen={showScreen} />}
+      footer={<BackToLogInLink />}
     >
       <SubmitForm submitLabel="Send code" onSubmit={sendCode}>
         <FormTextField name="email" label="Email" type="email" autoComplete="email" />
@@ -395,26 +430,23 @@ function ForgotPasswordScreen({ showScreen }: { showScreen: ShowScreen }) {
   );
 }
 
-type ResetPasswordScreenProps = {
-  email: string;
-  showScreen: ShowScreen;
-};
+function ResetPasswordPage({ email }: { email: string }) {
+  const { openAuthPage } = useAuthPaths();
 
-function ResetPasswordScreen({ email, showScreen }: ResetPasswordScreenProps) {
   async function resetPassword(fields: FormData) {
     await apiRequest("POST", "/v1/password/reset", {
       email,
       code: readField(fields, "code"),
       new_password: readField(fields, "new_password"),
     });
-    showScreen({ name: "log_in", notice: "Your password is changed." });
+    openAuthPage("login", { notice: "Your password is changed." });
   }
 
   return (
     <ScreenCard
       title="Set a new password"
       description={`Check ${maskEmail(email)} for a code.`}
-      footer={<BackToLogInLink showScreen={showScreen} />}
+      footer={<BackToLogInLink />}
     >
       <SubmitForm submitLabel="Set password" onSubmit={resetPassword}>
         <LongCodeField autoFocus label="Code" />

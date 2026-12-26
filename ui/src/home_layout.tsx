@@ -16,7 +16,7 @@ type HomeLayoutProps = Omit<SiteLayoutProps, "children"> & {
 };
 
 /**
- * The page that visitors see before the login screen.
+ * The page that visitors see before the login.
  */
 export function HomeLayout({
   title,

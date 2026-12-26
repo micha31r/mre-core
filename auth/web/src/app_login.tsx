@@ -68,12 +68,7 @@ export function AppLogin({ appName, callbackUrl }: AppLoginProps) {
       }
     >
       <ErrorAlert error={submission.error} />
-      <Button
-        fullWidth
-        className="bg-foreground text-background hover:bg-foreground/85"
-        isPending={submission.isPending}
-        onPress={allowApp}
-      >
+      <Button fullWidth isPending={submission.isPending} onPress={allowApp}>
         Open the {appName} app
       </Button>
     </ScreenCard>

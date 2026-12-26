@@ -15,8 +15,10 @@ export {
 } from "./form_helpers";
 export { HomeDemoFrame, HomeWindow } from "./home_demo_frame";
 export { HomeFeature, HomeLayout, HomeList, TypedText } from "./home_layout";
+export { LinkButton } from "./link_button";
 export { Logo } from "./logo";
 export { openPageHash, usePageHash } from "./page_hash";
+export { openPage, usePagePath } from "./page_path";
 export { ScreenCard } from "./screen_card";
 export { AppearanceSettings, SettingsRow, SettingsSection } from "./settings";
 export { SiteLayout } from "./site_layout";

@@ -77,13 +77,13 @@ address of your Resend account.
 
 A service that only its developer uses, such as telemetry, does not need anyone
 else to sign up. Sign up yourself, confirm your email, then set `SIGN_UP` to
-`closed`. The login screen then says so and new sign-ups get `403`, while
+`closed`. The login page then says so and new sign-ups get `403`, while
 existing accounts keep working. Any value other than `open` also closes sign-up,
 so a typo keeps it closed.
 
-## Building the login screens
+## Building the login pages
 
-The service only has an API, so the app shows the screens. After signing up,
+The service only has an API, so the app shows the pages. After signing up,
 ask for the six-digit code from the email, and send it to `/v1/email/confirm`
 with the email. Then:
 
@@ -115,7 +115,7 @@ again.
    the session token in the system's keychain.
 
 The website shows `AppLogin` from the [auth
-screens](../web/README.md#logging-in-to-an-app) at `/connect`.
+pages](../web/README.md#logging-in-to-an-app) at `/connect`.
 
 ## Writing requests
 
@@ -176,6 +176,9 @@ To ask people to agree to something, such as the terms of service, choose a
 2. Otherwise show the text. When the person agrees, post the `type`, the
    `version` and the name of your `app`.
 3. When the text changes, change the version. The app then asks everybody again.
+
+The [web pages](../web/README.md#asking-for-agreement) do all of this. An app on
+a computer or phone sends the requests itself.
 
 Keep the text of every version, such as in git, to show later what was signed.
 

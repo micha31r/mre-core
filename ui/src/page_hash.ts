@@ -4,8 +4,12 @@ import { useSyncExternalStore } from "react";
 function subscribe(onChange: () => void) {
   window.addEventListener("hashchange", onChange);
 
+  // openPage changes the hash without a hashchange.
+  window.addEventListener("popstate", onChange);
+
   return () => {
     window.removeEventListener("hashchange", onChange);
+    window.removeEventListener("popstate", onChange);
   };
 }
 

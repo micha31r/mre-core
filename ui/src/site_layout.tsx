@@ -1,6 +1,7 @@
-import { Button, buttonVariants } from "@heroui/react";
 import type { ReactNode } from "react";
+import { Link } from "react-aria-components";
 
+import { LinkButton } from "./link_button";
 import { Logo } from "./logo";
 
 
@@ -10,8 +11,8 @@ export type SiteLayoutProps = {
   // Shows a button to the source code on GitHub.
   repositoryUrl?: string;
 
-  // Leave it out of a copy that has no accounts for visitors.
-  onLogIn?: () => void;
+  // The address of the login. Leave it out of a copy that has no accounts for visitors.
+  logInHref?: string;
 
   // The main buttons, below the closing words and at the top of the home page.
   actions: ReactNode;
@@ -28,7 +29,7 @@ export type SiteLayoutProps = {
 export function SiteLayout({
   appName,
   repositoryUrl,
-  onLogIn,
+  logInHref,
   actions,
   closing,
   footer,
@@ -38,21 +39,24 @@ export function SiteLayout({
     <>
       <header className="sticky top-0 z-10 bg-background">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <a href="/" className="flex items-center gap-2.5 font-semibold tracking-tight">
+          <Link
+            href="/"
+            className="flex items-center gap-2.5 rounded-lg font-semibold tracking-tight outline-none focus-visible:status-focused"
+          >
             <Logo className="size-6" />
             {appName}
-          </a>
+          </Link>
           <div className="flex items-center gap-2">
             {repositoryUrl === undefined ? null : (
-              <a href={repositoryUrl} className={buttonVariants({ variant: "tertiary" })}>
+              <LinkButton href={repositoryUrl} variant="tertiary">
                 <GitHubLogo />
                 Clone
-              </a>
+              </LinkButton>
             )}
-            {onLogIn === undefined ? null : (
-              <Button variant="tertiary" onPress={onLogIn}>
+            {logInHref === undefined ? null : (
+              <LinkButton href={logInHref} variant="tertiary">
                 Log in
-              </Button>
+              </LinkButton>
             )}
           </div>
         </div>

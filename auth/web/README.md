@@ -1,13 +1,13 @@
-# Auth screens
+# Auth pages
 
-React screens for the auth library in `auth/lib`: logging in, signing up,
-the second step, password resets and account settings. They have the look and
-the page frame of [`ui/`](../../ui/README.md).
+React pages for the auth library in `auth/lib`: logging in, signing up, the
+second step, password resets, agreements and account settings. They have the
+look and the page frame of [`ui/`](../../ui/README.md).
 
 ## Adding it to an app
 
 Add [`ui/`](../../ui/README.md#adding-it-to-an-app) first. It is in the same
-package, so the screens only need two more packages:
+package, so the pages only need two more packages:
 
 ```bash
 npm install @simplewebauthn/browser qrcode.react
@@ -15,19 +15,20 @@ npm install @simplewebauthn/browser qrcode.react
 
 ## What it exports
 
-| Name              | What it is                                              |
-| ----------------- | ------------------------------------------------------- |
-| `AuthProvider`    | Loads the account from `/v1/account` and shares it      |
-| `useAuth`         | The account, the app's name and `logOut`                |
-| `RequireAuth`     | The login screens when logged out, else its children    |
-| `openLogIn`       | Opens the login screen from the `home` of `RequireAuth` |
-| `AppShell`        | The `AppFrame` of `ui`, with the account's settings     |
-| `AccountSettings` | The settings of the account, `AppShell` has them        |
-| `AppLogin`        | Asks whether an app may use the account                 |
-| `AccountPage`     | The account's settings on their own, for an app         |
-| `apiRequest`      | A same-origin JSON or `FormData` request to the backend |
-| `ApiError`        | What `apiRequest` throws, with `status` and `message`   |
-| `Account`         | The type of what `/v1/account` returns                  |
+| Name               | What it is                                              |
+| ------------------ | ------------------------------------------------------- |
+| `AuthProvider`     | Shares the account, and shows the pages of the login    |
+| `useAuth`          | The account, the app's name and `logOut`                |
+| `RequireAuth`      | Its children when logged in, else goes to the login     |
+| `RequireAgreement` | Its children once the person agreed, else asks them     |
+| `AgreementRow`     | Withdraws an agreement, in the app's settings           |
+| `AppShell`         | The `AppFrame` of `ui`, with the account's settings     |
+| `AccountSettings`  | The settings of the account, `AppShell` has them        |
+| `AppLogin`         | Asks whether an app may use the account                 |
+| `AccountPage`      | The account's settings on their own, for an app         |
+| `apiRequest`       | A same-origin JSON or `FormData` request to the backend |
+| `ApiError`         | What `apiRequest` throws, with `status` and `message`   |
+| `Account`          | The type of what `/v1/account` returns                  |
 
 ```tsx
 import { FileText } from "@gravity-ui/icons";
@@ -58,11 +59,50 @@ createRoot(document.getElementById("root")!).render(
 `AuthProvider` also shows the notices that you send with HeroUI's `toast`. Give
 it `onLogOut` to delete what the app keeps in the browser for the person.
 
+While the address is one of these, `AuthProvider` shows the page of the login
+instead of its children. Link to `/login` from the app's own pages:
+
+| Path               | What it does                                 |
+| ------------------ | -------------------------------------------- |
+| `/login`           | Logs in, then opens the page from before     |
+| `/signup`          | Creates an account                           |
+| `/confirm-email`   | Asks for the code from the email             |
+| `/second-step`     | Asks for a passkey, app or recovery code     |
+| `/forgot-password` | Sends a code to reset the password           |
+| `/reset-password`  | Takes the code and the new password          |
+
+If the app is below the top of its website, such as at `/admin`, give
+`AuthProvider` that `basePath`. The login is then at `/admin/login`.
+
 Give `AppShell` `settings` for the app's own settings, and `banner` for a notice
 above the whole page. If the app keeps data outside its database, set
 `canDeleteAccount` to `false`, because deleting the account would leave that
-data behind. Give `RequireAuth` a `home` page to show visitors before the login
-screen.
+data behind. Give `RequireAuth` a `home` page to show visitors instead of the
+login.
+
+## Asking for agreement
+
+Put `RequireAgreement` inside `RequireAuth` to ask for agreement to something,
+such as the terms of service, and record it with the account:
+
+```tsx
+<RequireAgreement
+  type="terms"
+  version="2026-12-27"
+  title="Terms of service"
+  description="Read them before you go on."
+  details={<Terms />}
+  refusal={{
+    title: "You need to agree to use Notes",
+    description: "You can also log out.",
+  }}
+>
+  <App />
+</RequireAgreement>
+```
+
+A new `version` asks everybody again. For an agreement that can be withdrawn,
+put an `AgreementRow` with the same `type` into the app's settings.
 
 ## Logging in to an app
 
@@ -90,7 +130,8 @@ server: {
 ```
 
 In production, use a route, such as in the app's `vercel.json`. Vercel fills in
-the address from the `BACKEND_URL` environment variable:
+the address from the `BACKEND_URL` environment variable. The last route opens
+the app at every other path, such as `/login`:
 
 ```json
 {
@@ -99,6 +140,13 @@ the address from the `BACKEND_URL` environment variable:
       "src": "/v1/(.*)",
       "dest": "${BACKEND_URL}/v1/$1",
       "env": ["BACKEND_URL"]
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/index.html"
     }
   ]
 }
@@ -114,7 +162,7 @@ address. Logging out clears it.
 
 In development, open the app on `http://localhost`. Chrome and Firefox treat
 it as secure, so they keep the Secure cookie without HTTPS. When a browser
-drops the cookie after a login, the login screen says so.
+drops the cookie after a login, the login page says so.
 
 ## Passkeys
 

@@ -24,7 +24,7 @@ auth/
 ├── database/               # creates the tables, in order
 ├── docs/
 ├── tests/
-└── web/                    # login and account screens for React apps
+└── web/                    # login and account pages for React apps
 ```
 
 - [Usage](docs/usage.md): adding it to a service, settings and changing it

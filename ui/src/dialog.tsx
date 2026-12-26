@@ -17,7 +17,7 @@ export function Dialog({ trigger, children }: DialogProps) {
   return (
     <Modal>
       {trigger}
-      <Modal.Backdrop isDismissable={false}>
+      <Modal.Backdrop className="gray-accent" isDismissable={false}>
         <Modal.Container>
           <Modal.Dialog>{({ close }) => children(close)}</Modal.Dialog>
         </Modal.Container>

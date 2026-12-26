@@ -54,7 +54,7 @@ type AccountSettingsProps = {
 
 export function AccountSettings({ children, canDeleteAccount = true }: AccountSettingsProps) {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="gray-accent flex flex-col gap-8">
       <PageHeader title="Settings" />
       <AccountSections canDeleteAccount={canDeleteAccount} />
       <AppearanceSettings />
@@ -68,7 +68,7 @@ export function AccountSettings({ children, canDeleteAccount = true }: AccountSe
  */
 export function AccountPage() {
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-8">
+    <main className="gray-accent mx-auto flex max-w-2xl flex-col gap-8 px-4 py-8">
       <AccountSections canDeleteAccount />
     </main>
   );
@@ -238,9 +238,7 @@ function AuthenticatorAppRow({ account, showRecoveryCodes }: RowProps) {
         title={
           <>
             Authenticator app
-            <Chip size="sm" color="success">
-              On
-            </Chip>
+            <Chip size="sm">On</Chip>
           </>
         }
       >
@@ -490,6 +488,7 @@ type RecoveryCodesModalProps = {
 function RecoveryCodesModal({ recoveryCodes, onClose }: RecoveryCodesModalProps) {
   return (
     <Modal.Backdrop
+      className="gray-accent"
       isOpen={recoveryCodes.length > 0}
       isDismissable={false}
       isKeyboardDismissDisabled

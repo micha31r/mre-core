@@ -1,21 +1,14 @@
-import { Toast } from "@heroui/react";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { RouterProvider, Toast } from "@heroui/react";
+import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
-import { useAppTheme } from "../../../ui/src";
+import { useAppTheme, usePagePath } from "../../../ui/src";
 import { ApiError, apiRequest, onUnauthorized } from "./api";
 import type { Account } from "./api";
+import { AuthContext } from "./auth_context";
+import { AuthPages } from "./auth_pages";
+import { findAuthPage, openAddress } from "./auth_paths";
 
-
-type AuthState = {
-  appName: string;
-  account: Account | null;
-  isLoading: boolean;
-  refreshAccount: () => Promise<Account | null>;
-  logOut: () => Promise<void>;
-};
-
-const AuthContext = createContext<AuthState | null>(null);
 
 function isLoggedOutError(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401;
@@ -24,13 +17,26 @@ function isLoggedOutError(error: unknown): boolean {
 type AuthProviderProps = {
   appName: string;
 
+  // Where the app is, such as "/admin", if it is not at the top of its website.
+  basePath?: string;
+
   // Deletes what the app keeps in the browser for the person.
   onLogOut?: () => void;
   children: ReactNode;
 };
 
-export function AuthProvider({ appName, onLogOut, children }: AuthProviderProps) {
+/**
+ * Shares the account with the app, and shows the pages of the login in its place while one
+ * of them is open.
+ */
+export function AuthProvider({
+  appName,
+  basePath = "",
+  onLogOut,
+  children,
+}: AuthProviderProps) {
   useAppTheme();
+  const authPage = findAuthPage(usePagePath(), basePath);
   const [account, setAccount] = useState<Account | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -61,6 +67,9 @@ export function AuthProvider({ appName, onLogOut, children }: AuthProviderProps)
     }
 
     onLogOut?.();
+
+    // Forgets which section was open.
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
     setAccount(null);
   }, [onLogOut]);
 
@@ -82,28 +91,23 @@ export function AuthProvider({ appName, onLogOut, children }: AuthProviderProps)
     return stopListening;
   }, [refreshAccount]);
 
-  const authState: AuthState = {
-    appName,
-    account,
-    isLoading,
-    refreshAccount,
-    logOut,
-  };
-
-  return (
-    <AuthContext value={authState}>
-      <Toast.Provider />
-      {children}
-    </AuthContext>
-  );
-}
-
-export function useAuth(): AuthState {
-  const authState = useContext(AuthContext);
-
-  if (authState === null) {
-    throw new Error("useAuth needs an AuthProvider around the component.");
+  // Leaving the app loads the next page, so the app can ask before something is lost.
+  function openLink(address: string) {
+    if (account === null) {
+      openAddress(address, basePath);
+    } else {
+      window.location.assign(address);
+    }
   }
 
-  return authState;
+  return (
+    <RouterProvider navigate={openLink}>
+      <AuthContext
+        value={{ appName, basePath, account, isLoading, refreshAccount, logOut }}
+      >
+        <Toast.Provider />
+        {authPage === null ? children : <AuthPages page={authPage} />}
+      </AuthContext>
+    </RouterProvider>
+  );
 }

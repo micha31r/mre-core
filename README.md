@@ -8,8 +8,10 @@ installs only the ones it needs, straight from this repo.
 - [`encryption/`](encryption/docs/usage.md): encrypts data and shares keys, in
   Python
 - [`auth/`](auth/README.md): accounts and two-factor authentication, in Python
-- [`auth/web/`](auth/web/README.md): login and account screens for it, in React
-- [`ui/`](ui/README.md): the look and page frame of the apps, in React
+- [`auth/web/`](auth/web/README.md): login, account and agreement pages for it,
+  in React
+- [`ui/`](ui/README.md): the look, page frame and pages for visitors of the
+  apps, in React
 
 ## Changing a library
 

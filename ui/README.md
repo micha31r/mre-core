@@ -75,6 +75,7 @@ Put this into its `<head>`, so that a chosen theme shows while the app loads:
 | `ScreenCard`         | A card in the middle of an empty page              |
 | `HomeLayout`         | The page for visitors, with its `HomeFeature`s     |
 | `SiteLayout`         | The same top and end for other pages for visitors  |
+| `LinkButton`         | A link that looks like a button                    |
 | `HomeList`           | Rows in a `HomeFeature`                            |
 | `TypedText`          | Text in a `HomeFeature` that is typed out          |
 | `HomeDemoFrame`      | The demo in it, with a tab for each scene          |
@@ -82,6 +83,8 @@ Put this into its `<head>`, so that a chosen theme shows while the app loads:
 | `Logo`               | The logo, still or moving                          |
 | `usePageHash`        | What is open, from the `#` in the address          |
 | `openPageHash`       | Opens a section, or something inside it            |
+| `usePagePath`        | The path in the address, such as `/login`          |
+| `openPage`           | Opens another path without loading the app again   |
 | `useAppTheme`        | The theme, which `AppFrame` applies                |
 | `useStoredValue`     | A setting that this browser remembers              |
 
@@ -129,3 +132,28 @@ for a notice above the whole page. It reports a failed `onLogOut` with HeroUI's
 `toast`, so show HeroUI's `<Toast.Provider />` next to it.
 
 `HomeDemoFrame` shows the app's own `public/home_backdrop.webp` behind the demo.
+
+## Privacy policy and help
+
+These pages for visitors are in `mre-core/pages`. They need one more package:
+
+```bash
+npm install react-markdown
+```
+
+| Name          | What it is                                                |
+| ------------- | --------------------------------------------------------- |
+| `PrivacyPage` | A privacy policy, which the app gives its own facts       |
+| `HelpPage`    | Questions and answers, with the contact at the end        |
+| `TextPage`    | Any other text, such as the terms of service              |
+
+All take what `SiteLayout` takes, and their text in Markdown:
+
+```tsx
+<HelpPage {...SITE} email="help@example.com">
+  {helpText}
+</HelpPage>
+```
+
+`PrivacyPage` follows the Australian Privacy Principles. Read it as a whole with
+the app's facts in it, because every sentence has to be true for the app.
