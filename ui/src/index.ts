@@ -1,5 +1,6 @@
 export { AppFrame, PageHeader, ParentLink } from "./app_frame";
 export type { AppSection } from "./app_frame";
+export { useAppTheme } from "./app_theme";
 export { DebugSettings, useDebugMode } from "./debug_mode";
 export { Dialog, DialogForm, FormDialog } from "./dialog";
 export {
@@ -8,7 +9,6 @@ export {
   LongCodeField,
   SixDigitCodeField,
   SubmitForm,
-  getErrorMessage,
   readField,
   useAction,
   useFormSubmit,

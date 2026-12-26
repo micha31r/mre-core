@@ -1,5 +1,7 @@
-import { Card, ToggleButton, ToggleButtonGroup, Typography, useTheme } from "@heroui/react";
+import { Card, ToggleButton, ToggleButtonGroup, Typography } from "@heroui/react";
 import type { ReactNode } from "react";
+
+import { useAppTheme } from "./app_theme";
 
 
 type SettingsSectionProps = {
@@ -51,7 +53,7 @@ export function SettingsRow({ title, description, children }: SettingsRowProps) 
 }
 
 export function AppearanceSettings() {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme } = useAppTheme();
 
   return (
     <SettingsSection title="Appearance">

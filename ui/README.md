@@ -10,6 +10,12 @@ without the [auth library](../auth/web/README.md).
 The app needs Vite and Tailwind. The components are TypeScript source with no
 build step, so the app's bundler compiles them.
 
+npm only installs packages from GitHub if the app's `.npmrc` allows it:
+
+```ini
+allow-git=root
+```
+
 ```bash
 npm install "github:micha31r/mre-core#v0.1.0" react react-dom \
   @heroui/react @heroui/styles @gravity-ui/icons @fontsource-variable/inter
@@ -75,6 +81,7 @@ Put this into its `<head>`, so that a chosen theme shows while the app loads:
 | `Logo`               | The logo, still or moving                          |
 | `usePageHash`        | What is open, from the `#` in the address          |
 | `openPageHash`       | Opens a section, or something inside it            |
+| `useAppTheme`        | The theme, which `AppFrame` applies                |
 | `useStoredValue`     | A setting that this browser remembers              |
 
 ```tsx
@@ -92,6 +99,10 @@ const sections = [
     content: <NotesPage />,
   },
 ];
+
+async function logOut() {
+  location.href = "/";
+}
 
 export function App() {
   return (
@@ -113,4 +124,7 @@ export function App() {
 
 `AppFrame` keeps the open section in the page's address, such as `/#notes`. A
 section can add what is open inside it, such as `/#notes/42`. Give it `banner`
-for a notice above the whole page.
+for a notice above the whole page. It reports a failed `onLogOut` with HeroUI's
+`toast`, so show HeroUI's `<Toast.Provider />` next to it.
+
+`HomeDemoFrame` shows the app's own `public/home_backdrop.webp` behind the demo.

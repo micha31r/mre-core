@@ -9,6 +9,7 @@ import { createContext, useContext, useLayoutEffect, useRef, useState } from "re
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { useAppTheme } from "./app_theme";
 import { getErrorMessage } from "./form_helpers";
 import { Logo } from "./logo";
 import { openPageHash, usePageHash } from "./page_hash";
@@ -67,6 +68,7 @@ export function AppFrame({
   settings,
   banner,
 }: AppFrameProps) {
+  useAppTheme();
   const [collapsed, setCollapsed] = useStoredValue("sidebar_collapsed");
   const [topBar, setTopBar] = useState<HTMLElement | null>(null);
   const column = useRef<HTMLDivElement>(null);

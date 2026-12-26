@@ -1,7 +1,8 @@
-import { Toast, useTheme } from "@heroui/react";
+import { Toast } from "@heroui/react";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
+import { useAppTheme } from "../../../ui/src";
 import { ApiError, apiRequest, onUnauthorized } from "./api";
 import type { Account } from "./api";
 
@@ -29,9 +30,7 @@ type AuthProviderProps = {
 };
 
 export function AuthProvider({ appName, onLogOut, children }: AuthProviderProps) {
-  // Applies the theme that was chosen in the settings.
-  useTheme();
-
+  useAppTheme();
   const [account, setAccount] = useState<Account | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
