@@ -50,6 +50,30 @@ type AccountSettingsProps = {
 };
 
 export function AccountSettings({ children }: AccountSettingsProps) {
+  return (
+    <div className="flex flex-col gap-8">
+      <PageHeader title="Settings" />
+      <AccountSections />
+      <SettingsSection title="Appearance">
+        <ThemeRow />
+      </SettingsSection>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * What an app on a computer or phone opens to change the account.
+ */
+export function AccountPage() {
+  return (
+    <main className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-8">
+      <AccountSections />
+    </main>
+  );
+}
+
+function AccountSections() {
   const { account } = useAuth();
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
 
@@ -58,8 +82,7 @@ export function AccountSettings({ children }: AccountSettingsProps) {
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <PageHeader title="Settings" />
+    <>
       <SettingsSection title="Account">
         <EmailRow account={account} />
         <PasswordRow />
@@ -69,12 +92,8 @@ export function AccountSettings({ children }: AccountSettingsProps) {
         <PasskeyRows account={account} showRecoveryCodes={setRecoveryCodes} />
         <RecoveryCodesRow account={account} showRecoveryCodes={setRecoveryCodes} />
       </SettingsSection>
-      <SettingsSection title="Appearance">
-        <ThemeRow />
-      </SettingsSection>
-      {children}
       <RecoveryCodesModal recoveryCodes={recoveryCodes} onClose={() => setRecoveryCodes([])} />
-    </div>
+    </>
   );
 }
 

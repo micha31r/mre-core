@@ -1,6 +1,6 @@
 import { ArrowRightFromSquare, Gear, LayoutSideContentLeft } from "@gravity-ui/icons";
 import { Avatar, Button, Dropdown, Label, Tooltip, Typography, toast } from "@heroui/react";
-import { createContext, useContext, useLayoutEffect, useState } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -13,6 +13,7 @@ import { useStoredValue } from "./stored_value";
 
 
 const SETTINGS_ID = "settings";
+const LOG_OUT_ID = "log_out";
 
 // The bar above the open section, and null in a section that is closed.
 const TopBarContext = createContext<HTMLElement | null>(null);
@@ -26,8 +27,11 @@ export type AppSection = {
   // Shown next to the section's button, instead of only its name when collapsed.
   tooltip?: ReactNode;
 
-  // Puts the button at the bottom of the sidebar, above the account.
-  isAtBottom?: boolean;
+  // Puts the button at the bottom of the sidebar, or on a phone at the end of the top bar.
+  isStatus?: boolean;
+
+  // Moves the button to the account's menu on a phone.
+  isExtra?: boolean;
 
   // Keeps what the section holds while another one is open.
   staysMounted?: boolean;
@@ -51,6 +55,7 @@ export function AppShell({ sections, settings, banner }: AppShellProps) {
   const { appName } = useAuth();
   const [collapsed, setCollapsed] = useStoredValue("sidebar_collapsed");
   const [topBar, setTopBar] = useState<HTMLElement | null>(null);
+  const column = useRef<HTMLDivElement>(null);
   const pageHash = usePageHash();
   const [openId] = pageHash.split("/");
   const isCollapsed = collapsed !== null;
@@ -58,9 +63,9 @@ export function AppShell({ sections, settings, banner }: AppShellProps) {
   // The sections share what scrolls, the column on a wide screen and the page on a
   // phone, so each would open where the last one was.
   useLayoutEffect(() => {
-    topBar?.parentElement?.scrollTo(0, 0);
+    column.current?.scrollTo(0, 0);
     window.scrollTo(0, 0);
-  }, [topBar, pageHash]);
+  }, [pageHash]);
 
   const settingsSection: AppSection = {
     id: SETTINGS_ID,
@@ -70,6 +75,9 @@ export function AppShell({ sections, settings, banner }: AppShellProps) {
   };
   const allSections = [...sections, settingsSection];
   const openSection = allSections.find((section) => section.id === openId) ?? sections[0];
+  const statusSections = sections.filter((section) => section.isStatus);
+  const extraSections = sections.filter((section) => section.isExtra);
+  const mainSections = sections.filter((section) => !section.isStatus && !section.isExtra);
 
   function renderSectionButton(section: AppSection) {
     return (
@@ -105,18 +113,34 @@ export function AppShell({ sections, settings, banner }: AppShellProps) {
               <LayoutSideContentLeft />
             </Button>
           </div>
-          <nav aria-label="Sections" className="flex grow gap-1 max-md:justify-around md:flex-col">
-            {sections.filter((section) => !section.isAtBottom).map(renderSectionButton)}
-            <div className="grow max-md:hidden" />
-            {sections.filter((section) => section.isAtBottom).map(renderSectionButton)}
+          <nav
+            aria-label="Sections"
+            className="flex grow flex-col gap-1 max-md:contents max-md:*:w-16"
+          >
+            {mainSections.map(renderSectionButton)}
+            <div className="flex grow flex-col gap-1 max-md:hidden">
+              {extraSections.map(renderSectionButton)}
+              <div className="grow" />
+              {statusSections.map(renderSectionButton)}
+            </div>
           </nav>
-          <AccountMenu isCollapsed={isCollapsed} />
+          <AccountMenu extraSections={extraSections} isCollapsed={isCollapsed} />
         </aside>
-        <div className="flex min-w-0 grow flex-col max-md:pb-14 md:overflow-y-auto">
-          <header
-            ref={setTopBar}
-            className="sticky top-0 z-10 box-content flex h-14 shrink-0 items-center justify-between gap-3 border-b border-separator bg-background px-4"
-          />
+        <div
+          ref={column}
+          className="flex min-w-0 grow flex-col max-md:pb-14 md:overflow-y-auto"
+        >
+          <header className="sticky top-0 z-10 box-content flex h-14 shrink-0 items-center gap-2 border-b border-separator bg-background px-4">
+            <div
+              ref={setTopBar}
+              className="flex min-w-0 grow items-center justify-between gap-3"
+            />
+            {statusSections.map((section) => (
+              <div key={section.id} className="-me-2 md:hidden">
+                <SectionButton isCollapsed section={section} isOpen={section === openSection} />
+              </div>
+            ))}
+          </header>
           <main className="flex grow flex-col px-4 pt-6 pb-8 md:px-8">
             {allSections.map((section) => {
               const isOpen = section === openSection;
@@ -171,13 +195,18 @@ function SectionButton({ section, isOpen, isCollapsed }: SectionButtonProps) {
   );
 }
 
-function AccountMenu({ isCollapsed }: { isCollapsed: boolean }) {
+type AccountMenuProps = {
+  extraSections: AppSection[];
+  isCollapsed: boolean;
+};
+
+function AccountMenu({ extraSections, isCollapsed }: AccountMenuProps) {
   const { account, logOut } = useAuth();
   const email = account?.email ?? "";
 
   async function chooseItem(key: string | number) {
-    if (key === SETTINGS_ID) {
-      openPageHash(SETTINGS_ID);
+    if (key !== LOG_OUT_ID) {
+      openPageHash(String(key));
       return;
     }
 
@@ -192,7 +221,7 @@ function AccountMenu({ isCollapsed }: { isCollapsed: boolean }) {
     <Dropdown>
       <Button
         aria-label="Account"
-        className={isCollapsed ? "" : "px-1.5 md:w-full md:justify-start"}
+        className={`max-md:w-16 ${isCollapsed ? "" : "px-1.5 md:w-full md:justify-start"}`}
         isIconOnly={isCollapsed}
         variant="ghost"
       >
@@ -203,11 +232,22 @@ function AccountMenu({ isCollapsed }: { isCollapsed: boolean }) {
       </Button>
       <Dropdown.Popover placement="top start">
         <Dropdown.Menu aria-label="Account" onAction={chooseItem}>
+          {extraSections.map((section) => (
+            <Dropdown.Item
+              key={section.id}
+              id={section.id}
+              className="md:hidden"
+              textValue={section.label}
+            >
+              {section.icon}
+              <Label>{section.label}</Label>
+            </Dropdown.Item>
+          ))}
           <Dropdown.Item id={SETTINGS_ID} textValue="Settings">
             <Gear />
             <Label>Settings</Label>
           </Dropdown.Item>
-          <Dropdown.Item id="log_out" textValue="Log out">
+          <Dropdown.Item id={LOG_OUT_ID} textValue="Log out">
             <ArrowRightFromSquare />
             <Label>Log out</Label>
           </Dropdown.Item>

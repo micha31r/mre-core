@@ -36,6 +36,7 @@ from `totp` and `passkey`.
 | `GET /v1/app_login`         | `code_challenge`, `state` | A redirect      |
 | `POST /v1/app_login/start`  | `code_challenge`          | `code`          |
 | `POST /v1/app_login/finish` | `code`, `code_verifier`   | `session_token` |
+| `GET /v1/app_account`       | Nothing                   | A redirect      |
 
 The browser opens the first one, with its fields in the URL. It leads to
 `/connect` on the website, with the same fields. The page needs a session for

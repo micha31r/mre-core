@@ -260,6 +260,14 @@ def open_app_log_in(code_challenge: CodeChallenge, state: Name) -> RedirectRespo
     return RedirectResponse(f"{require_setting('PASSKEY_ORIGIN')}/connect?{query}")
 
 
+@router.get("/v1/app_account")
+def open_account_page() -> RedirectResponse:
+    """
+    Send the browser to the website's page for changing the account.
+    """
+    return RedirectResponse(f"{require_setting('PASSKEY_ORIGIN')}/account")
+
+
 @router.post("/v1/app_login/start")
 def start_app_log_in(
     request: AppLogInStartRequest,

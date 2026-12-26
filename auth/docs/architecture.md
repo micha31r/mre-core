@@ -98,6 +98,9 @@ The code works once, within 2 minutes, and only with the verifier, which never
 leaves the app. The page decides which address opens the app, so a link cannot
 send the code anywhere else.
 
+`GET /v1/app_account` sends the browser to the website's `/account` page, where
+the person changes their email, password and second steps.
+
 ## Two-factor authentication
 
 An account turns it on by adding a second step:

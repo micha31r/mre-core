@@ -1,4 +1,4 @@
-export { AccountSettings, SettingsRow, SettingsSection } from "./account_settings";
+export { AccountPage, AccountSettings, SettingsRow, SettingsSection } from "./account_settings";
 export { ApiError, apiRequest } from "./api";
 export type { Account } from "./api";
 export { AppLogin } from "./app_login";

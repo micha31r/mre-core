@@ -84,3 +84,9 @@ def test_the_browser_is_sent_to_the_website(client):
         "code_challenge": [CHALLENGE],
         "state": ["a&b=c"],
     }
+
+
+def test_an_app_opens_the_account_page(client):
+    response = client.send("GET", "/v1/app_account", follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers["location"] == "https://example.com/account"

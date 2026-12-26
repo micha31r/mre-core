@@ -29,6 +29,7 @@ TypeScript source with no build step, so the app's bundler compiles it.
 | `HomeDemoFrame`   | The demo in it, with a tab for each scene               |
 | `HomeWindow`      | A window of an app in the demo                          |
 | `AppLogin`        | Asks whether an app may use the account                 |
+| `AccountPage`     | The account's settings on their own, for an app         |
 | `FormDialog`      | A button, and the form that it opens in a dialog        |
 | `apiRequest`      | A same-origin JSON or `FormData` request to the backend |
 | `ApiError`        | What `apiRequest` throws, with `status` and `message`   |
@@ -79,6 +80,8 @@ An app on a computer or phone opens `/connect` in the browser to log in. Show
 ```tsx
 <AppLogin appName="Notes" callbackUrl="notes://login" />
 ```
+
+Show `AccountPage` at `/account` in the same way, so that the app can open it.
 
 ## Adding it to an app in this repo
 
