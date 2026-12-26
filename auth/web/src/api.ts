@@ -4,6 +4,7 @@ export type Passkey = {
 };
 
 export type Account = {
+  id: string;
   email: string;
   is_admin: boolean;
   totp: boolean;

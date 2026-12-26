@@ -6,7 +6,7 @@ Install the library from this repo, the same way as the encryption library:
 
 ```bash
 pip install \
-  "git+https://github.com/micha31r/mre-core@v0.1.0#subdirectory=auth"
+  "git+https://github.com/micha31r/mre-core@v0.2.0#subdirectory=auth"
 ```
 
 With uv, add it to the app's `pyproject.toml` instead:
@@ -18,7 +18,7 @@ dependencies = ["mre-auth"]
 [tool.uv.sources.mre-auth]
 git = "https://github.com/micha31r/mre-core"
 subdirectory = "auth"
-tag = "v0.1.0"
+tag = "v0.2.0"
 ```
 
 Add the account requests and the error response to its app:

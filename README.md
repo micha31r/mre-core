@@ -28,7 +28,7 @@ described in each library's docs.
 Apps use the version that a tag names, so a change reaches an app only when it
 moves to a newer one:
 
-1. Push the change and a new tag, such as `v0.2.0`.
+1. Push the change and a new tag, such as `v0.3.0`.
 2. Put the tag into the app's `pyproject.toml` and `package.json`, then run `uv
    lock` and `npm install`.
 3. If the change adds a file to `auth/database/`, run it once in the app's

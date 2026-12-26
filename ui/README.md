@@ -17,7 +17,7 @@ allow-git=all
 ```
 
 ```bash
-npm install "github:micha31r/mre-core#v0.1.0" react react-dom \
+npm install "github:micha31r/mre-core#v0.2.0" react react-dom \
   @heroui/react @heroui/styles @gravity-ui/icons @fontsource-variable/inter
 ```
 

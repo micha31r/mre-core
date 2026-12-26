@@ -131,6 +131,7 @@ class RegisteredPasskey(Passkey):
 
 
 class Account(BaseModel):
+    id: UUID
     email: str
     is_admin: bool
     totp: bool

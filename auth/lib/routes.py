@@ -308,6 +308,7 @@ def log_out(
 @router.get("/v1/account")
 def get_account(account_id: LoggedInAccountId, connection: DatabaseConnection) -> Account:
     return Account(
+        id=account_id,
         email=accounts.find_email(connection, account_id),
         is_admin=accounts.is_admin(connection, account_id),
         totp="totp" in two_factor.list_methods(connection, account_id),

@@ -155,7 +155,7 @@ def test_a_passkey_from_another_website_is_refused(client):
     assert register_passkey(client, session_token, passkey).status_code == 422
 
 
-def test_turning_off_every_method_turns_off_two_factor(client):
+def test_turning_off_every_method_turns_off_two_factor(client, database):
     session_token = client.log_in_as_new_account("jason@example.com")
     turn_on_totp(client, session_token)
     passkey_id = register_passkey(client, session_token, SoftwarePasskey()).json()["id"]
@@ -170,7 +170,9 @@ def test_turning_off_every_method_turns_off_two_factor(client):
     assert response.status_code == 204
 
     account = client.send("GET", "/v1/account", session_token).json()
+    account_id = database.execute("SELECT id FROM accounts").fetchone()[0]
     expected_account = {
+        "id": str(account_id),
         "email": "jason@example.com",
         "is_admin": False,
         "totp": False,

@@ -6,7 +6,7 @@ Install the library from this repo:
 
 ```bash
 pip install \
-  "git+https://github.com/micha31r/mre-core@v0.1.0#subdirectory=encryption"
+  "git+https://github.com/micha31r/mre-core@v0.2.0#subdirectory=encryption"
 ```
 
 With uv, add it to the app's `pyproject.toml` instead:
@@ -18,7 +18,7 @@ dependencies = ["mre-encryption"]
 [tool.uv.sources.mre-encryption]
 git = "https://github.com/micha31r/mre-core"
 subdirectory = "encryption"
-tag = "v0.1.0"
+tag = "v0.2.0"
 ```
 
 Create a server key once, and save the result in your secret store:

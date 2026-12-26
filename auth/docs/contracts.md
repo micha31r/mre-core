@@ -45,8 +45,8 @@ sends the last one without a session.
 
 ### Account
 
-These need the session token. The account has the `email`, `is_admin`, whether
-`totp` is on, its `passkeys` with their `id` and `name`, and how many
+These need the session token. The account has its `id`, the `email`, `is_admin`,
+whether `totp` is on, its `passkeys` with their `id` and `name`, and how many
 `recovery_codes_left`.
 
 | Request                    | Sends                      | Returns     |
