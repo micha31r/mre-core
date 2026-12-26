@@ -224,6 +224,7 @@ function LogInPage({ notice, onLoggedIn, onSecondStep }: LogInPageProps) {
 }
 
 function SignUpPage() {
+  const { privacyPath } = useAuth();
   const { openAuthPage } = useAuthPaths();
   const isSignUpOpen = useIsSignUpOpen();
 
@@ -244,6 +245,13 @@ function SignUpPage() {
         <FormTextField name="email" label="Email" type="email" autoComplete="email" />
         <NewPasswordField label="Password" />
       </SubmitForm>
+      {privacyPath === undefined ? null : (
+        <p className="text-center">
+          <Link className="text-sm text-muted" href={privacyPath}>
+            Privacy policy
+          </Link>
+        </p>
+      )}
     </ScreenCard>
   );
 }

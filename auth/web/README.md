@@ -56,8 +56,15 @@ createRoot(document.getElementById("root")!).render(
 );
 ```
 
-`AuthProvider` also shows the notices that you send with HeroUI's `toast`. Give
-it `onLogOut` to delete what the app keeps in the browser for the person.
+`AuthProvider` also shows the notices that you send with HeroUI's `toast`.
+
+If the app keeps something in the browser for the person, give `AuthProvider`
+`deleteLocalData` to delete it. It is called when they log out, and when a
+different account logs in after a session that ended by itself. The browser
+remembers the id of the last account for this, as `last_account_id`.
+
+Give `AuthProvider` the `privacyPath` of the app's privacy policy, such as
+`/privacy`, to link it on the sign-up page.
 
 While the address is one of these, `AuthProvider` shows the page of the login
 instead of its children. Link to `/login` from the app's own pages:

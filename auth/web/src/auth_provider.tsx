@@ -10,8 +10,32 @@ import { AuthPages } from "./auth_pages";
 import { findAuthPage, openAddress } from "./auth_paths";
 
 
+const LAST_ACCOUNT_KEY = "last_account_id";
+
 function isLoggedOutError(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401;
+}
+
+/**
+ * Deletes what the app keeps in the browser if another account was the last one here. A
+ * session can end by itself, and then nothing is deleted yet.
+ */
+function deleteDataOfOthers(accountId: string, deleteLocalData: () => void) {
+  const lastAccountId = localStorage.getItem(LAST_ACCOUNT_KEY);
+
+  if (lastAccountId === accountId) {
+    return;
+  }
+
+  if (lastAccountId !== null) {
+    deleteLocalData();
+  }
+
+  try {
+    localStorage.setItem(LAST_ACCOUNT_KEY, accountId);
+  } catch {
+    // The storage can be full, and the person can still use the app then.
+  }
 }
 
 type AuthProviderProps = {
@@ -20,8 +44,12 @@ type AuthProviderProps = {
   // Where the app is, such as "/admin", if it is not at the top of its website.
   basePath?: string;
 
-  // Deletes what the app keeps in the browser for the person.
-  onLogOut?: () => void;
+  // Deletes what the app keeps in the browser for the person. Called when they log out, and
+  // before another account opens.
+  deleteLocalData?: () => void;
+
+  // The app's privacy policy, such as "/privacy", for a link on the sign-up page.
+  privacyPath?: string;
   children: ReactNode;
 };
 
@@ -32,7 +60,8 @@ type AuthProviderProps = {
 export function AuthProvider({
   appName,
   basePath = "",
-  onLogOut,
+  deleteLocalData,
+  privacyPath,
   children,
 }: AuthProviderProps) {
   useAppTheme();
@@ -43,6 +72,11 @@ export function AuthProvider({
   const refreshAccount = useCallback(async () => {
     try {
       const loadedAccount = await apiRequest<Account>("GET", "/v1/account");
+
+      if (deleteLocalData !== undefined) {
+        deleteDataOfOthers(loadedAccount.id, deleteLocalData);
+      }
+
       setAccount(loadedAccount);
       return loadedAccount;
     } catch (error) {
@@ -55,7 +89,7 @@ export function AuthProvider({
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [deleteLocalData]);
 
   const logOut = useCallback(async () => {
     try {
@@ -66,12 +100,12 @@ export function AuthProvider({
       }
     }
 
-    onLogOut?.();
+    deleteLocalData?.();
 
     // Forgets which section was open.
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
     setAccount(null);
-  }, [onLogOut]);
+  }, [deleteLocalData]);
 
   useEffect(() => {
     // When the backend cannot be reached, the log in screen shows, and logging in
@@ -103,7 +137,15 @@ export function AuthProvider({
   return (
     <RouterProvider navigate={openLink}>
       <AuthContext
-        value={{ appName, basePath, account, isLoading, refreshAccount, logOut }}
+        value={{
+          appName,
+          basePath,
+          privacyPath,
+          account,
+          isLoading,
+          refreshAccount,
+          logOut,
+        }}
       >
         <Toast.Provider />
         {authPage === null ? children : <AuthPages page={authPage} />}

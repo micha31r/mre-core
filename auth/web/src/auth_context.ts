@@ -6,6 +6,7 @@ import type { Account } from "./api";
 type AuthState = {
   appName: string;
   basePath: string;
+  privacyPath?: string;
   account: Account | null;
   isLoading: boolean;
   refreshAccount: () => Promise<Account | null>;
