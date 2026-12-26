@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 type Scene = {
   id: string;
   label: string;
-  content: ReactNode;
 };
 
 type HomeDemoFrameProps = {
@@ -16,8 +15,8 @@ type HomeDemoFrameProps = {
   isPlaying: boolean;
   onTogglePlaying: () => void;
 
-  // Goes below the open scene.
-  children?: ReactNode;
+  // The open scene.
+  children: ReactNode;
 };
 
 /**
@@ -63,12 +62,9 @@ export function HomeDemoFrame({
           className="absolute inset-0 -z-10 size-full object-cover dark:brightness-75"
           src="/home_backdrop.webp"
         />
-        {scenes.map(({ id, content }) => (
-          <Tabs.Panel key={id} className="w-full max-w-3xl p-0" id={id}>
-            {content}
-          </Tabs.Panel>
-        ))}
-        {children}
+        <Tabs.Panel className="flex w-full max-w-3xl flex-col items-center p-0" id={openId}>
+          {children}
+        </Tabs.Panel>
       </div>
     </Tabs>
   );
@@ -85,7 +81,7 @@ type HomeWindowProps = {
 export function HomeWindow({ title, className, children }: HomeWindowProps) {
   return (
     <div
-      className={`flex flex-col overflow-hidden rounded-xl bg-surface text-sm shadow-2xl ring-1 ring-black/10 ${className}`}
+      className={`flex w-full flex-col overflow-hidden rounded-xl bg-surface text-sm shadow-2xl ring-1 ring-black/10 ${className}`}
     >
       <div className="relative flex h-10 shrink-0 items-center justify-center border-b border-separator text-sm font-medium">
         <div className="absolute left-4 flex gap-2">
