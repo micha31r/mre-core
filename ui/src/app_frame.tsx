@@ -288,7 +288,7 @@ type ParentLinkProps = {
  */
 export function ParentLink({ hash, children }: ParentLinkProps) {
   return (
-    <div className="-ms-3 -me-1 flex shrink-0 items-center text-muted">
+    <div className="-ms-3 flex shrink-0 items-center text-muted">
       <Button
         className="px-3 text-muted"
         size="sm"
@@ -297,7 +297,7 @@ export function ParentLink({ hash, children }: ParentLinkProps) {
       >
         {children}
       </Button>
-      <ChevronRight aria-hidden className="size-3.5" />
+      <ChevronRight aria-hidden className="-ms-1 size-3.5" />
     </div>
   );
 }
