@@ -42,7 +42,7 @@ export function HomeDemoFrame({
             {scenes.map(({ id, label }) => (
               <Tabs.Tab key={id} id={id}>
                 {label}
-                <Tabs.Indicator />
+                <Tabs.Indicator className="shadow-none" />
               </Tabs.Tab>
             ))}
           </Tabs.List>
@@ -56,13 +56,13 @@ export function HomeDemoFrame({
           {isPlaying ? <Pause /> : <Play />}
         </Button>
       </div>
-      <div className="relative isolate flex w-full flex-col items-center overflow-hidden rounded-2xl px-4 pt-6 pb-5 sm:rounded-3xl sm:px-12 sm:pt-10">
+      <div className="relative isolate w-full overflow-hidden rounded-2xl p-4 sm:rounded-3xl sm:p-8">
         <img
           alt=""
           className="absolute inset-0 -z-10 size-full object-cover dark:brightness-75"
           src="/home_backdrop.webp"
         />
-        <Tabs.Panel className="flex w-full max-w-3xl flex-col items-center p-0" id={openId}>
+        <Tabs.Panel className="p-0" id={openId}>
           {children}
         </Tabs.Panel>
       </div>
@@ -73,7 +73,6 @@ export function HomeDemoFrame({
 type HomeWindowProps = {
   title: string;
 
-  // Sets the height, which keeps the page still when another scene opens.
   className: string;
   children: ReactNode;
 };
