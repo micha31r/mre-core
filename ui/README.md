@@ -13,7 +13,7 @@ build step, so the app's bundler compiles them.
 npm only installs packages from GitHub if the app's `.npmrc` allows it:
 
 ```ini
-allow-git=root
+allow-git=all
 ```
 
 ```bash
