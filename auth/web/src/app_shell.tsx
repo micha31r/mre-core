@@ -219,7 +219,6 @@ function AccountMenu({ isCollapsed }: { isCollapsed: boolean }) {
 
 type PageHeaderProps = {
   title: string;
-  description?: string;
 
   // The way back to the page above this one.
   parent?: ReactNode;
@@ -229,16 +228,16 @@ type PageHeaderProps = {
 };
 
 /**
- * Puts the page's title and buttons into the top bar. The description stays in the page.
+ * Puts the page's title and buttons into the top bar.
  */
-export function PageHeader({ title, description, parent, children }: PageHeaderProps) {
+export function PageHeader({ title, parent, children }: PageHeaderProps) {
   const topBar = useContext(TopBarContext);
 
   if (topBar === null) {
     return null;
   }
 
-  const bar = (
+  return createPortal(
     <>
       <div className="flex min-w-0 items-center gap-2">
         {parent}
@@ -247,17 +246,7 @@ export function PageHeader({ title, description, parent, children }: PageHeaderP
         </Typography>
       </div>
       <div className="flex shrink-0 items-center gap-2">{children}</div>
-    </>
-  );
-
-  return (
-    <>
-      {createPortal(bar, topBar)}
-      {description === undefined ? null : (
-        <Typography type="body-sm" color="muted" className="text-pretty">
-          {description}
-        </Typography>
-      )}
-    </>
+    </>,
+    topBar,
   );
 }
