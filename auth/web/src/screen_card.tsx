@@ -29,7 +29,7 @@ export function ScreenCard({ title, description, footer, children }: ScreenCardP
           )}
         </Card.Header>
         {children === undefined ? null : (
-          <Card.Content className="gap-4">{children}</Card.Content>
+          <Card.Content className="gap-6">{children}</Card.Content>
         )}
         {footer === undefined ? null : (
           <Card.Footer className="justify-center gap-1 text-sm text-muted">{footer}</Card.Footer>
