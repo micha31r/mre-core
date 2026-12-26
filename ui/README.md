@@ -1,0 +1,116 @@
+# Look and page frame
+
+React components that the apps share: the page around an app, the page for
+visitors, settings, forms and dialogs. They use HeroUI v3 in gray, in a light
+and a dark theme. They know nothing about accounts, so an app can use them
+without the [auth library](../auth/web/README.md).
+
+## Adding it to an app
+
+The app needs Vite and Tailwind. The components are TypeScript source with no
+build step, so the app's bundler compiles them.
+
+```bash
+npm install "github:micha31r/mre-core#v0.1.0" react react-dom \
+  @heroui/react @heroui/styles @gravity-ui/icons @fontsource-variable/inter
+```
+
+In the app's CSS file, import the font and the theme. To change the colours, set
+HeroUI's variables after them:
+
+```css
+@import "tailwindcss";
+@import "@heroui/styles";
+@import "@fontsource-variable/inter";
+@import "mre-core/theme.css";
+```
+
+In `index.html`, give the page HeroUI's background and text colours:
+
+```html
+<body class="bg-background text-foreground">
+```
+
+Put this into its `<head>`, so that a chosen theme shows while the app loads:
+
+```html
+<script>
+  const theme = localStorage.getItem("heroui-theme");
+
+  if (theme === "light" || theme === "dark") {
+    document.documentElement.className = theme;
+    document.documentElement.dataset.theme = theme;
+  }
+</script>
+```
+
+## What it exports
+
+| Name                 | What it is                                              |
+| -------------------- | ------------------------------------------------------- |
+| `AppFrame`           | The page around the app, with a sidebar of its sections |
+| `PageHeader`         | A page's title, way back and main buttons               |
+| `ParentLink`         | The way back to the page above this one                 |
+| `SettingsSection`    | A titled card for settings                              |
+| `SettingsRow`        | One setting in it, with its button or switch            |
+| `AppearanceSettings` | The switch for the light and dark theme                 |
+| `DebugSettings`      | A card with the switch for debug mode                   |
+| `useDebugMode`       | Whether debug mode is on in this browser                |
+| `FormDialog`         | A button, and the form that it opens in a dialog        |
+| `Dialog`             | A dialog with anything in it, such as a `DialogForm`    |
+| `SubmitForm`         | A form with its button and error                        |
+| `FormTextField`      | A required text field, with a placeholder               |
+| `SixDigitCodeField`  | A field for a code of an authenticator app              |
+| `LongCodeField`      | A field for a reset or recovery code                    |
+| `readField`          | Reads one text field of a submitted form                |
+| `useAction`          | Runs a request, with its `isPending` and `error`        |
+| `useFormSubmit`      | The same for a form that you build yourself             |
+| `ErrorAlert`         | Shows an error, or nothing                              |
+| `ScreenCard`         | A card in the middle of an empty page                   |
+| `HomeLayout`         | The page for visitors, with its `HomeFeature`s          |
+| `HomeList`           | Rows in a `HomeFeature`                                 |
+| `TypedText`          | Text in a `HomeFeature` that is typed out               |
+| `HomeDemoFrame`      | The demo in it, with a tab for each scene               |
+| `HomeWindow`         | A window of an app in the demo                          |
+| `Logo`               | The logo, which turns slowly                            |
+| `usePageHash`        | What is open, from the `#` in the page's address        |
+| `openPageHash`       | Opens a section, or something inside it                 |
+| `useStoredValue`     | A setting that this browser remembers                   |
+
+```tsx
+import { FileText } from "@gravity-ui/icons";
+import { AppFrame, AppearanceSettings, PageHeader } from "mre-core/ui";
+
+import { NotesPage } from "./notes_page";
+
+
+const sections = [
+  {
+    id: "notes",
+    label: "Notes",
+    icon: <FileText />,
+    content: <NotesPage />,
+  },
+];
+
+export function App() {
+  return (
+    <AppFrame
+      appName="Notes"
+      userName="Jane"
+      onLogOut={logOut}
+      sections={sections}
+      settings={
+        <>
+          <PageHeader title="Settings" />
+          <AppearanceSettings />
+        </>
+      }
+    />
+  );
+}
+```
+
+`AppFrame` keeps the open section in the page's address, such as `/#notes`. A
+section can add what is open inside it, such as `/#notes/42`. Give it `banner`
+for a notice above the whole page.

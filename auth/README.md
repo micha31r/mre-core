@@ -1,8 +1,7 @@
 # Auth library
 
-Sign up, log in, two-factor authentication and the database connection, for
-every service. Services install it from this repo and import it as
-`mre_auth`.
+Sign up, log in, two-factor authentication and the database connection for a
+FastAPI service, which installs it from this repo and imports it as `mre_auth`.
 
 ```text
 auth/

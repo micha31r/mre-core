@@ -1,47 +1,39 @@
 # mre-core
 
-| Folder           | What it is                                          |
-| ---------------- | --------------------------------------------------- |
-| `encryption/`    | A Python library that encrypts data and shares keys |
-| `auth/`          | Accounts and two-factor authentication for services |
-| `telemetry/`     | A service that collects events from apps            |
-| `transcription/` | A service that turns recordings into clean text     |
+The libraries that [mre-yap](https://github.com/micha31r/mre-yap),
+[mre-telemetry](https://github.com/micha31r/mre-telemetry) and
+[mre-shortener](https://github.com/micha31r/mre-shortener) are built on. An app
+installs only the ones it needs, straight from this repo.
 
-Each folder has its own README and docs. The `web/` folders inside `auth`,
-`telemetry` and `transcription` hold React apps and their shared login screens.
+- [`encryption/`](encryption/docs/usage.md): encrypts data and shares keys, in
+  Python
+- [`auth/`](auth/README.md): accounts and two-factor authentication, in Python
+- [`auth/web/`](auth/web/README.md): login and account screens for it, in React
+- [`ui/`](ui/README.md): the look and page frame of the apps, in React
 
-## Installing the dependencies
+## Changing a library
 
-Install [uv](https://docs.astral.sh/uv/), then run this from the repo folder:
+Install [uv](https://docs.astral.sh/uv/) and Node, then run this from the repo
+folder:
 
 ```bash
-for folder in encryption auth telemetry transcription; do
-  (cd "$folder" && uv sync --all-groups)
-done
+(cd encryption && uv sync --all-groups)
+(cd auth && uv sync --all-groups)
+npm install
 ```
 
-Each folder gets its own `.venv` with everything it needs, including the tools
-for running its tests.
+`npm run check` checks the types of the React code. The Python tests are
+described in each library's docs.
 
-## Changing the tables
+Apps use the version that a tag names, so a change reaches an app only when it
+moves to a newer one:
 
-The files in a `database/` folder run in the order of their numbers, and each
-one runs once in every database. To change the tables:
-
-1. Add a file with the next number, such as `004_nicknames.sql`.
-2. Run it in the database of each deployed service that uses the tables. The
-   ones in `auth` are used by every service.
-3. Deploy the services.
+1. Push the change and a new tag, such as `v0.2.0`.
+2. Put the tag into the app's `pyproject.toml` and `package.json`, then run `uv
+   lock` and `npm install`.
+3. If the change adds a file to `auth/database/`, run it once in the app's
+   database before you deploy the app:
 
 ```bash
 psql "$DATABASE_URL" -f auth/database/004_nicknames.sql
 ```
-
-## Getting types in the editor
-
-Point the editor's Python interpreter at the `.venv` of the folder you are
-working in, such as `telemetry/.venv`. In VS Code, run "Python: Select
-Interpreter".
-
-After changing `encryption` or `auth`, run `uv sync --all-groups` in each
-service, so that its copy of the library and its types match.

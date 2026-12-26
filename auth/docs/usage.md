@@ -6,7 +6,7 @@ Install the library from this repo, the same way as the encryption library:
 
 ```bash
 pip install \
-  "git+https://github.com/micha31r/mre-core.git#subdirectory=auth"
+  "git+https://github.com/micha31r/mre-core@v0.1.0#subdirectory=auth"
 ```
 
 With uv, add it to the app's `pyproject.toml` instead:
@@ -16,11 +16,10 @@ With uv, add it to the app's `pyproject.toml` instead:
 dependencies = ["mre-auth"]
 
 [tool.uv.sources.mre-auth]
-git = "https://github.com/micha31r/mre-core.git"
+git = "https://github.com/micha31r/mre-core"
 subdirectory = "auth"
+tag = "v0.1.0"
 ```
-
-The services in this repo use `path = "../auth"` instead.
 
 Add the account requests and the error response to its app:
 
@@ -42,12 +41,7 @@ Create its tables before the app's own, and set `DATABASE_URL`. The library
 comes with the files that create them:
 
 ```bash
-python -c "
-from importlib.resources import files
-tables = files('mre_auth.tables').iterdir()
-for file in sorted(tables, key=lambda file: file.name):
-    print(file.read_text())
-" | psql "$DATABASE_URL"
+python -m mre_auth.tables | psql "$DATABASE_URL"
 ```
 
 ## Settings
@@ -243,17 +237,12 @@ set_email_writer(write_email)
 
 ## Changing it
 
-A change reaches every service, so run the tests of this library and of each
-service. Run these from the `auth` folder, with any Postgres database:
+Run the tests from the `auth` folder, with any Postgres database:
 
 ```bash
 uv sync --group development
 TEST_DATABASE_URL="postgresql://localhost/postgres" uv run pytest
 ```
 
-Then run `uv sync --group development` in each service to pick up the change,
-and deploy each service again. A change to the tables goes into each service's
-database first, as in [changing the
-tables](../../README.md#changing-the-tables).
-
-The tests create a schema named `auth_test`, and delete it afterwards.
+They create a schema named `auth_test`, and delete it afterwards. Then [give the
+apps the change](../../README.md#changing-a-library).

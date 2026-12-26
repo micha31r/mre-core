@@ -1,6 +1,6 @@
 # Architecture
 
-This library handles everything about accounts for every service: signing up,
+This library handles everything about accounts for a service: signing up,
 logging in, two-factor authentication, password resets and email changes. It
 also holds the database connection, because all of this needs it.
 
