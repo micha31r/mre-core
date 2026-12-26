@@ -39,8 +39,7 @@ type AppFacts = {
 type PrivacyPageProps = SiteProps & AppFacts;
 
 /**
- * The privacy policy template of the Victorian Government, which follows the Australian
- * Privacy Principles, with the facts of the app.
+ * The privacy policy template of the Victorian Government, with the facts of the app.
  */
 export function PrivacyPage({
   email,
@@ -66,13 +65,6 @@ export function PrivacyPage({
 ${appName} is committed to providing quality services to you and this policy outlines our
 ongoing obligations to you in respect of how we manage your Personal Information.
 
-We have adopted the Australian Privacy Principles (APPs) contained in the Privacy Act 1988
-(Cth) (the Privacy Act). The APPs govern the way in which we collect, use, disclose, store,
-secure and dispose of your Personal Information.
-
-A copy of the Australian Privacy Principles may be obtained from the website of The Office of
-the Australian Information Commissioner at <https://www.oaic.gov.au/>.
-
 ## What is Personal Information and why do we collect it?
 
 Personal Information is information or an opinion that identifies an individual. The Personal
@@ -95,10 +87,10 @@ you why we are collecting the information and how we plan to use it.
 
 ## Sensitive Information
 
-Sensitive information is defined in the Privacy Act to include information or opinion about
-such things as an individual's racial or ethnic origin, political opinions, membership of a
-political association, religious or philosophical beliefs, membership of a trade union or other
-professional body, criminal record or health information.
+Sensitive information is defined in the Privacy Act 1988 (Cth) to include information or
+opinion about such things as an individual's racial or ethnic origin, political opinions,
+membership of a political association, religious or philosophical beliefs, membership of a trade
+union or other professional body, criminal record or health information.
 
 ${sensitive} Sensitive information will be used by us only:
 
@@ -165,10 +157,6 @@ If you have any queries or complaints about our Privacy Policy please contact us
 ${appName}\\
 ${location}\\
 [${email}](mailto:${email})
-
-We will consider your complaint and reply to you in writing. If you are not satisfied with our
-reply, you may complain to the [Office of the Australian Information
-Commissioner](https://www.oaic.gov.au/privacy/privacy-complaints).
 `}
     </TextPage>
   );

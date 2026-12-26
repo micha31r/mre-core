@@ -155,5 +155,6 @@ All take what `SiteLayout` takes, and their text in Markdown:
 </HelpPage>
 ```
 
-`PrivacyPage` follows the Australian Privacy Principles. Read it as a whole with
-the app's facts in it, because every sentence has to be true for the app.
+`PrivacyPage` follows the template of the Victorian Government. Read it as a
+whole with the app's facts in it, because every sentence has to be true for the
+app.
