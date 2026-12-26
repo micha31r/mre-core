@@ -52,11 +52,11 @@ export function AppLogin({ appName, callbackUrl }: AppLoginProps) {
 
   return (
     <ScreenCard
-      title={`Log in to ${appName}?`}
+      title="You're logged in"
       description={
         isAllowed
-          ? `Go back to ${appName}. You can close this page.`
-          : `${appName} will use the account ${account?.email}.`
+          ? `Go back to the ${appName} app. You can close this page.`
+          : `Continue to the ${appName} app as ${account?.email}.`
       }
       footer={
         <>
@@ -68,8 +68,13 @@ export function AppLogin({ appName, callbackUrl }: AppLoginProps) {
       }
     >
       <ErrorAlert error={submission.error} />
-      <Button fullWidth isPending={submission.isPending} onPress={allowApp}>
-        Log in to {appName}
+      <Button
+        fullWidth
+        className="bg-foreground text-background hover:bg-foreground/85"
+        isPending={submission.isPending}
+        onPress={allowApp}
+      >
+        Open the {appName} app
       </Button>
     </ScreenCard>
   );
