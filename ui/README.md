@@ -74,6 +74,7 @@ Put this into its `<head>`, so that a chosen theme shows while the app loads:
 | `ErrorAlert`         | Shows an error, or nothing                         |
 | `ScreenCard`         | A card in the middle of an empty page              |
 | `HomeLayout`         | The page for visitors, with its `HomeFeature`s     |
+| `SiteLayout`         | The same top and end for other pages for visitors  |
 | `HomeList`           | Rows in a `HomeFeature`                            |
 | `TypedText`          | Text in a `HomeFeature` that is typed out          |
 | `HomeDemoFrame`      | The demo in it, with a tab for each scene          |

@@ -19,4 +19,5 @@ export { Logo } from "./logo";
 export { openPageHash, usePageHash } from "./page_hash";
 export { ScreenCard } from "./screen_card";
 export { AppearanceSettings, SettingsRow, SettingsSection } from "./settings";
+export { SiteLayout } from "./site_layout";
 export { useStoredValue } from "./stored_value";
