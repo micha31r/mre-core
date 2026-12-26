@@ -1,4 +1,9 @@
-import { ArrowRightFromSquare, Gear, LayoutSideContentLeft } from "@gravity-ui/icons";
+import {
+  ArrowRightFromSquare,
+  ChevronRight,
+  Gear,
+  LayoutSideContentLeft,
+} from "@gravity-ui/icons";
 import { Avatar, Button, Dropdown, Label, Tooltip, Typography, toast } from "@heroui/react";
 import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -272,10 +277,35 @@ function UserMenu({ userName, onLogOut, extraSections, isCollapsed }: UserMenuPr
   );
 }
 
+type ParentLinkProps = {
+  // What openPageHash opens.
+  hash: string;
+  children: string;
+};
+
+/**
+ * The way back to the page above this one, for the `parent` of a PageHeader.
+ */
+export function ParentLink({ hash, children }: ParentLinkProps) {
+  return (
+    <div className="-ms-3 -me-1 flex shrink-0 items-center text-muted">
+      <Button
+        className="px-3 text-muted"
+        size="sm"
+        variant="ghost"
+        onPress={() => openPageHash(hash)}
+      >
+        {children}
+      </Button>
+      <ChevronRight aria-hidden className="size-3.5" />
+    </div>
+  );
+}
+
 type PageHeaderProps = {
   title: string;
 
-  // The way back to the page above this one.
+  // A ParentLink.
   parent?: ReactNode;
 
   // The page's main buttons.

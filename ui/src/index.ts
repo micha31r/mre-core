@@ -1,4 +1,4 @@
-export { AppFrame, PageHeader } from "./app_frame";
+export { AppFrame, PageHeader, ParentLink } from "./app_frame";
 export type { AppSection } from "./app_frame";
 export { DebugSettings, useDebugMode } from "./debug_mode";
 export { Dialog, DialogForm, FormDialog } from "./dialog";
