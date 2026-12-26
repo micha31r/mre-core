@@ -41,7 +41,7 @@ Create its tables before the app's own, and set `DATABASE_URL`. The library
 comes with the files that create them:
 
 ```bash
-python -m mre_auth.tables | psql "$DATABASE_URL"
+python -m mre_auth.print_tables | psql "$DATABASE_URL"
 ```
 
 ## Settings

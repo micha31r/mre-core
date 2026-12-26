@@ -14,6 +14,7 @@ auth/
 │   ├── app_logins.py       # logging in to an app from the browser
 │   ├── authentication.py   # checks session tokens
 │   ├── database.py         # connects to Postgres
+│   ├── print_tables.py     # prints the SQL that creates the tables
 │   ├── errors.py           # error responses without private input
 │   ├── schemas.py          # what requests send and return
 │   ├── settings.py         # reads environment variables

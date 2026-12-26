@@ -46,36 +46,36 @@ Put this into its `<head>`, so that a chosen theme shows while the app loads:
 
 ## What it exports
 
-| Name                 | What it is                                              |
-| -------------------- | ------------------------------------------------------- |
-| `AppFrame`           | The page around the app, with a sidebar of its sections |
-| `PageHeader`         | A page's title, way back and main buttons               |
-| `ParentLink`         | The way back to the page above this one                 |
-| `SettingsSection`    | A titled card for settings                              |
-| `SettingsRow`        | One setting in it, with its button or switch            |
-| `AppearanceSettings` | The switch for the light and dark theme                 |
-| `DebugSettings`      | A card with the switch for debug mode                   |
-| `useDebugMode`       | Whether debug mode is on in this browser                |
-| `FormDialog`         | A button, and the form that it opens in a dialog        |
-| `Dialog`             | A dialog with anything in it, such as a `DialogForm`    |
-| `SubmitForm`         | A form with its button and error                        |
-| `FormTextField`      | A required text field, with a placeholder               |
-| `SixDigitCodeField`  | A field for a code of an authenticator app              |
-| `LongCodeField`      | A field for a reset or recovery code                    |
-| `readField`          | Reads one text field of a submitted form                |
-| `useAction`          | Runs a request, with its `isPending` and `error`        |
-| `useFormSubmit`      | The same for a form that you build yourself             |
-| `ErrorAlert`         | Shows an error, or nothing                              |
-| `ScreenCard`         | A card in the middle of an empty page                   |
-| `HomeLayout`         | The page for visitors, with its `HomeFeature`s          |
-| `HomeList`           | Rows in a `HomeFeature`                                 |
-| `TypedText`          | Text in a `HomeFeature` that is typed out               |
-| `HomeDemoFrame`      | The demo in it, with a tab for each scene               |
-| `HomeWindow`         | A window of an app in the demo                          |
-| `Logo`               | The logo, which turns slowly                            |
-| `usePageHash`        | What is open, from the `#` in the page's address        |
-| `openPageHash`       | Opens a section, or something inside it                 |
-| `useStoredValue`     | A setting that this browser remembers                   |
+| Name                 | What it is                                         |
+| -------------------- | -------------------------------------------------- |
+| `AppFrame`           | The page around an app, with a sidebar of sections |
+| `PageHeader`         | A page's title, way back and main buttons          |
+| `ParentLink`         | The way back to the page above this one            |
+| `SettingsSection`    | A titled card for settings                         |
+| `SettingsRow`        | One setting in it, with its button or switch       |
+| `AppearanceSettings` | The switch for the light and dark theme            |
+| `DebugSettings`      | A card with the switch for debug mode              |
+| `useDebugMode`       | Whether debug mode is on in this browser           |
+| `FormDialog`         | A button, and the form that it opens in a dialog   |
+| `Dialog`             | A dialog with anything in it, like a `DialogForm`  |
+| `SubmitForm`         | A form with its button and error                   |
+| `FormTextField`      | A required text field, with a placeholder          |
+| `SixDigitCodeField`  | A field for a code of an authenticator app         |
+| `LongCodeField`      | A field for a reset or recovery code               |
+| `readField`          | Reads one text field of a submitted form           |
+| `useAction`          | Runs a request, with its `isPending` and `error`   |
+| `useFormSubmit`      | The same for a form that you build yourself        |
+| `ErrorAlert`         | Shows an error, or nothing                         |
+| `ScreenCard`         | A card in the middle of an empty page              |
+| `HomeLayout`         | The page for visitors, with its `HomeFeature`s     |
+| `HomeList`           | Rows in a `HomeFeature`                            |
+| `TypedText`          | Text in a `HomeFeature` that is typed out          |
+| `HomeDemoFrame`      | The demo in it, with a tab for each scene          |
+| `HomeWindow`         | A window of an app in the demo                     |
+| `Logo`               | The logo, still or moving                          |
+| `usePageHash`        | What is open, from the `#` in the address          |
+| `openPageHash`       | Opens a section, or something inside it            |
+| `useStoredValue`     | A setting that this browser remembers              |
 
 ```tsx
 import { FileText } from "@gravity-ui/icons";
