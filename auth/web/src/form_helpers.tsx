@@ -123,6 +123,12 @@ export function SubmitForm({ submitLabel, onSubmit, children }: SubmitFormProps)
   );
 }
 
+const PLACEHOLDERS = {
+  text: undefined,
+  email: "jane@example.com",
+  password: "Password",
+};
+
 type FormTextFieldProps = {
   name: string;
   label: string;
@@ -151,7 +157,7 @@ export function FormTextField({
     >
       {/* Every one of these fields is required, so none needs a star. */}
       <Label className="after:content-none">{label}</Label>
-      <Input />
+      <Input placeholder={PLACEHOLDERS[type]} />
       {description === undefined ? null : <Description>{description}</Description>}
       <FieldError />
     </TextField>
