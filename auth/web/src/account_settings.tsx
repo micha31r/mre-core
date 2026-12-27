@@ -143,7 +143,7 @@ function EmailForm({ close }: FormProps) {
       <DialogForm
         key="confirm"
         title="Confirm your new email"
-        description={`We sent a code to ${newEmail}.`}
+        description={`We sent a code to ${maskEmail(newEmail)}.`}
         submitLabel="Confirm email"
         onSubmit={confirmNewEmail}
       >
@@ -499,7 +499,7 @@ function RecoveryCodesModal({ recoveryCodes, onClose }: RecoveryCodesModalProps)
             <Modal.Heading>Save your recovery codes</Modal.Heading>
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
-            <p>
+            <p className="text-pretty">
               Save these now, they are only shown once. Each one logs you in once if you lose
               your authenticator app or passkey.
             </p>
