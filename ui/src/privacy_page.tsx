@@ -14,7 +14,7 @@ type AppFacts = {
   // A list of the Personal Information that the app collects.
   collected: string;
 
-  // Where people give it, such as "via our website".
+  // Where people give it, such as "via our website and via our app".
   sources: string;
 
   // What else it is used for, such as "usage statistics".
@@ -69,7 +69,7 @@ Information we collect includes:
 ${collected}
 
 This Personal Information is obtained in many ways including correspondence, by email,
-${sources}, and from third parties. We don't guarantee website links or policy of authorised
+${sources}. We don't guarantee website links or policy of authorised
 third parties.
 
 We collect your Personal Information for the primary purpose of providing our services to you,

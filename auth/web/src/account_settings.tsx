@@ -304,7 +304,7 @@ function AuthenticatorAppForm({ close, showRecoveryCodes }: SecondStepFormProps)
       <DialogForm
         key="turn_on"
         title="Scan the QR code"
-        description="Use your authenticator app, or enter the link below in it."
+        description="Use your authenticator app, or enter the key below in it."
         submitLabel="Turn on"
         onSubmit={turnOn}
       >
@@ -315,7 +315,7 @@ function AuthenticatorAppForm({ close, showRecoveryCodes }: SecondStepFormProps)
           marginSize={3}
           value={setupUri}
         />
-        <code className="text-xs break-all">{setupUri}</code>
+        <code className="text-xs break-all">{new URL(setupUri).searchParams.get("secret")}</code>
         <SixDigitCodeField autoFocus label="Code from your authenticator app" />
       </DialogForm>
     );
