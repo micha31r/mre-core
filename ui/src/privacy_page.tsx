@@ -23,13 +23,10 @@ type AppFacts = {
   // Which of it can be Sensitive Information.
   sensitive?: string;
 
-  // How the app can get information about other people, such as "when someone adds a guest".
-  aboutOthers?: string;
-
-  // A list of who receives any of it, and what for.
+  // A list of who receives any of it, and what for. The template adds two more to it.
   recipients: string;
 
-  // The countries they are in, and how to stop it.
+  // What else to know about them, such as how to stop it.
   recipientDetails: string;
 
   // What is kept, for how long, and how to delete it.
@@ -49,7 +46,6 @@ export function PrivacyPage({
   sources,
   secondaryPurposes,
   sensitive = "",
-  aboutOthers,
   recipients,
   recipientDetails,
   retention,
@@ -94,15 +90,14 @@ union or other professional body, criminal record or health information.
 
 ${sensitive} Sensitive information will be used by us only:
 
-- For the primary purpose for which it was obtained
-- For a secondary purpose that is directly related to the primary purpose
+- For the primary purpose for which it was obtained;
+- For a secondary purpose that is directly related to the primary purpose;
 - With your consent; or where required or authorised by law.
 
 ## Third Parties
 
 Where reasonable and practicable to do so, we will collect your Personal Information only from
-you. However, in some circumstances we may be provided with information by third
-parties${aboutOthers === undefined ? "" : `, such as ${aboutOthers}`}.
+you.
 
 ## Disclosure of Personal Information
 
