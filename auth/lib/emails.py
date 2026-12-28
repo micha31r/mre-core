@@ -32,7 +32,8 @@ TIME_BETWEEN_EMAILS = timedelta(minutes=1)
 
 MIDNIGHT = "date_trunc('day', now(), 'UTC')"
 
-ConfirmResult = Literal["confirmed", "wrong_code", "email_taken"]
+ConfirmResult = Literal["account_created", "confirmed", "wrong_code", "email_taken"]
+ResetResult = Literal["account_created", "password_changed", "wrong_code"]
 EmailChangeResult = Literal["sent", "email_taken", "too_soon"]
 EmailPurpose = Literal["email_verification", "email_change", "password_reset"]
 
@@ -160,11 +161,11 @@ def reset_password(
     email: str,
     code: str,
     new_password: str,
-) -> bool:
+) -> ResetResult:
     """
-    Set a new password and end every session, or return False if the code is wrong
-    or has expired. The code also confirms the email, and two-factor
-    authentication stays on.
+    Set a new password and end every session, unless the code is wrong or has
+    expired. The code also confirms the email, and two-factor authentication
+    stays on.
     """
     used_code = connection.execute(
         """
@@ -184,12 +185,13 @@ def reset_password(
     ).fetchone()
 
     if used_code is None:
-        return False
+        return "wrong_code"
 
     account_id = used_code["account_id"]
+    is_new = _confirm_account(connection, account_id)
 
     connection.execute(
-        "UPDATE accounts SET password_hash = %s, email_verified = true WHERE id = %s",
+        "UPDATE accounts SET password_hash = %s WHERE id = %s",
         [
             hash_password(new_password),
             account_id,
@@ -202,7 +204,7 @@ def reset_password(
         "DELETE FROM wrong_passwords WHERE email_hash = %s",
         [hash_token(email.lower())],
     )
-    return True
+    return "account_created" if is_new else "password_changed"
 
 
 def resend_verification_code(connection: Connection[DictRow], email: str) -> None:
@@ -277,11 +279,8 @@ def confirm_email(connection: Connection[DictRow], email: str, code: str) -> Con
         return "wrong_code"
 
     if matching_row["purpose"] == "email_verification":
-        connection.execute(
-            "UPDATE accounts SET email_verified = true WHERE id = %s",
-            [matching_row["account_id"]],
-        )
-        return "confirmed"
+        is_new = _confirm_account(connection, matching_row["account_id"])
+        return "account_created" if is_new else "confirmed"
 
     result = connection.execute(
         """
@@ -299,6 +298,17 @@ def confirm_email(connection: Connection[DictRow], email: str, code: str) -> Con
         return "email_taken"
 
     return "confirmed"
+
+
+def _confirm_account(connection: Connection[DictRow], account_id: UUID) -> bool:
+    """
+    Confirm the account, and return whether it was not confirmed before.
+    """
+    result = connection.execute(
+        "UPDATE accounts SET email_verified = true WHERE id = %s AND NOT email_verified",
+        [account_id],
+    )
+    return result.rowcount == 1
 
 
 def _use_code(connection: Connection[DictRow], rows: list[DictRow], code: str) -> DictRow | None:

@@ -6,15 +6,18 @@ import { Link } from "react-aria-components";
 
 type LinkButtonProps = Pick<ButtonProps, "size" | "variant"> & {
   href: string;
+
+  // Runs as the link opens, such as to count downloads.
+  onPress?: () => void;
   children: ReactNode;
 };
 
 /**
  * A link that looks like a button.
  */
-export function LinkButton({ href, size, variant, children }: LinkButtonProps) {
+export function LinkButton({ href, onPress, size, variant, children }: LinkButtonProps) {
   return (
-    <Link href={href} className={buttonVariants({ size, variant })}>
+    <Link href={href} onPress={onPress} className={buttonVariants({ size, variant })}>
       {children}
     </Link>
   );

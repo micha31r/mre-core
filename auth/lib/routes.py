@@ -1,7 +1,7 @@
 from urllib.parse import urlencode
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Response
 from fastapi.responses import RedirectResponse
 from psycopg import Connection
 from psycopg.rows import DictRow
@@ -325,9 +325,11 @@ def delete_account(
     request: PasswordRequest,
     account_id: LoggedInAccountId,
     connection: DatabaseConnection,
+    background_tasks: BackgroundTasks,
 ) -> None:
     require_password(connection, account_id, request.password)
     accounts.delete_account(connection, account_id)
+    background_tasks.add_task(accounts.tell_account_listener, "account.deleted")
 
 
 @router.get("/v1/agreements")
@@ -380,14 +382,23 @@ def forgot_password(request: ForgotPasswordRequest, connection: DatabaseConnecti
 
 
 @router.post("/v1/password/reset", status_code=204)
-def reset_password(request: ResetPasswordRequest, connection: DatabaseConnection) -> None:
-    if not emails.reset_password(
+def reset_password(
+    request: ResetPasswordRequest,
+    connection: DatabaseConnection,
+    background_tasks: BackgroundTasks,
+) -> None:
+    result = emails.reset_password(
         connection,
         request.email,
         request.code,
         request.new_password,
-    ):
+    )
+
+    if result == "wrong_code":
         raise HTTPException(401, "The code is wrong or has expired.")
+
+    if result == "account_created":
+        background_tasks.add_task(accounts.tell_account_listener, "account.created")
 
 
 @router.post("/v1/email/change", status_code=204)
@@ -415,7 +426,11 @@ def resend_code(request: ResendCodeRequest, connection: DatabaseConnection) -> N
 
 
 @router.post("/v1/email/confirm", status_code=204)
-def confirm_email(request: ConfirmEmailRequest, connection: DatabaseConnection) -> None:
+def confirm_email(
+    request: ConfirmEmailRequest,
+    connection: DatabaseConnection,
+    background_tasks: BackgroundTasks,
+) -> None:
     result = emails.confirm_email(connection, request.email, request.code)
 
     if result == "wrong_code":
@@ -423,6 +438,9 @@ def confirm_email(request: ConfirmEmailRequest, connection: DatabaseConnection) 
 
     if result == "email_taken":
         raise HTTPException(409, "This email already has an account.")
+
+    if result == "account_created":
+        background_tasks.add_task(accounts.tell_account_listener, "account.created")
 
 
 @router.post("/v1/totp/setup")

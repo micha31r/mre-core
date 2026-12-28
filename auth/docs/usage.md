@@ -250,6 +250,25 @@ def write_email(purpose: EmailPurpose, code: str) -> Email:
 set_email_writer(write_email)
 ```
 
+## Counting accounts
+
+To count sign-ups and deleted accounts, give the library a function that takes
+the event, which is `account.created` or `account.deleted`:
+
+```python
+from mre_auth.accounts import AccountEvent, set_account_listener
+
+
+def count_account(event: AccountEvent) -> None:
+    record_metric(event)
+
+
+set_account_listener(count_account)
+```
+
+An account counts as created once its email is confirmed. The function runs
+after the response is sent, so nobody waits for it.
+
 ## Changing it
 
 Run the tests from the `auth` folder, with any Postgres database:

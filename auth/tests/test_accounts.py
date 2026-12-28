@@ -221,3 +221,28 @@ def test_logging_out_clears_the_cookie_even_after_the_session_ended(client, data
     assert browser.post("/v1/logout").status_code == 204
     assert "__Host-session" not in browser.cookies
 
+
+
+def test_created_and_deleted_accounts_are_announced_once(client, sent_emails, monkeypatch):
+    events = []
+    monkeypatch.setattr(mre_auth.accounts, "_account_listener", events.append)
+
+    client.sign_up("jason@example.com")
+    assert events == []
+
+    # The reset confirms the account, so its first code no longer creates one.
+    confirmation = {"email": "jason@example.com", "code": read_code(sent_emails)}
+    client.send("POST", "/v1/password/forgot", json={"email": "jason@example.com"})
+    reset = {"email": "jason@example.com", "code": read_code(sent_emails)}
+    client.send("POST", "/v1/password/reset", json=reset | {"new_password": PASSWORD})
+    client.send("POST", "/v1/email/confirm", json=confirmation)
+    assert events == ["account.created"]
+
+    client.create_account("alice@example.com")
+    assert events == ["account.created"] * 2
+
+    session_token = client.log_in("alice@example.com").json()["session_token"]
+    wrong = client.send("DELETE", "/v1/account", session_token, json={"password": "wrong"})
+    assert wrong.status_code == 403
+    client.send("DELETE", "/v1/account", session_token, json={"password": PASSWORD})
+    assert events == ["account.created", "account.created", "account.deleted"]

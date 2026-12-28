@@ -1,5 +1,7 @@
 import os
+from collections.abc import Callable
 from datetime import timedelta
+from typing import Literal
 from uuid import UUID
 
 from nacl.exceptions import InvalidkeyError
@@ -15,6 +17,27 @@ SESSION_LIFETIME = timedelta(days=30)
 # Stops someone from guessing a password, while leaving its owner enough tries to
 # log in after a reset, which starts the count again.
 MOST_WRONG_PASSWORDS_PER_HOUR = 100
+
+# An account is created once its email is confirmed.
+AccountEvent = Literal["account.created", "account.deleted"]
+AccountListener = Callable[[AccountEvent], None]
+
+_account_listener: AccountListener | None = None
+
+
+def set_account_listener(listener: AccountListener) -> None:
+    """
+    Call this function after an account is created or deleted, such as to count
+    them. It runs once the response is sent.
+    """
+    global _account_listener
+    _account_listener = listener
+
+
+def tell_account_listener(event: AccountEvent) -> None:
+
+    if _account_listener is not None:
+        _account_listener(event)
 
 
 def hash_password(password: str) -> str:
