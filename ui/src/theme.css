@@ -20,6 +20,7 @@
   --surface-tertiary: oklch(0.32 0 0);
   --overlay: oklch(0.28 0 0);
   --default: oklch(0.335 0 0);
+  --field-background: var(--surface);
   --segment: oklch(0.42 0 0);
   --muted: oklch(0.72 0 0);
   --border: oklch(0.35 0 0);
